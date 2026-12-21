@@ -56,14 +56,14 @@ class TestNumUpWebServer(unittest.TestCase):
         st, reg = self._req(
             "/api/auth/register",
             "POST",
-            {"username": "scott", "display_name": "Scott", "password": "secret"},
+            {"username": "alice", "display_name": "Alice", "password": "secret"},
         )
         self.assertEqual(st, 201)
         token = reg["token"]
-        self.assertEqual(reg["user"]["username"], "scott")
+        self.assertEqual(reg["user"]["username"], "alice")
 
         st, login = self._req(
-            "/api/auth/login", "POST", {"username": "scott", "password": "secret"}
+            "/api/auth/login", "POST", {"username": "alice", "password": "secret"}
         )
         self.assertEqual(st, 200)
         self.assertIn("token", login)
@@ -73,7 +73,7 @@ class TestNumUpWebServer(unittest.TestCase):
             self._req(
                 "/api/auth/register",
                 "POST",
-                {"username": "scott", "display_name": "Scott2", "password": "secret"},
+                {"username": "alice", "display_name": "Alice2", "password": "secret"},
             )
         self.assertEqual(ctx.exception.code, 400)
 
