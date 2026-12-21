@@ -1,0 +1,51 @@
+name: Sync GitHub Wiki
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "README.md"
+      - "RULEBOOK.md"
+      - "DESIGN_SPEC.md"
+      - "reports/baseline_results.json"
+      - "reports/tuning_v2_results.json"
+      - "simulation/generate_wiki.py"
+      - ".github/workflows/wiki.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  publish-wiki:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Generate Wiki Markdown pages
+        run: python3 -m simulation.generate_wiki --out /tmp/numup_wiki_build
+
+      - name: Clone and update GitHub Wiki
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          REPO: ${{ github.repository }}
+        run: |
+          git clone "https://x-access-token:${GH_TOKEN}@github.com/${REPO}.wiki.git" /tmp/wiki_repo
+          find /tmp/wiki_repo -maxdepth 1 -name '*.md' -delete
+          cp /tmp/numup_wiki_build/*.md /tmp/wiki_repo/
+          cd /tmp/wiki_repo
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          if git diff --cached --quiet; then
+            echo "Wiki is already up to date."
+          else
+            git commit -m "Sync NumUp Wiki from main (${GITHUB_SHA::7})"
+            git push
+          fi
