@@ -1,0 +1,178 @@
+#!/usr/bin/env python3
+"""Unit tests for NumUp BODMAS solver and 2-6 player game engine."""
+
+from collections import Counter
+import random
+import unittest
+
+from simulation.engine import Deck, GameConfig, GameEngine, Table
+from simulation.solver import BODMASSolver, evaluate_bodmas
+
+
+class TestEvaluateBODMAS(unittest.TestCase):
+    def test_order_of_operations(self):
+        # 2 + 3 * 4 = 14 (not 20)
+        self.assertEqual(evaluate_bodmas([2, 3, 4], ["+", "*"], "exact"), 14)
+        # 10 - 6 / 2 = 7 (not 2)
+        self.assertEqual(evaluate_bodmas([10, 6, 2], ["-", "/"], "exact"), 7)
+        # 8 / 2 * 3 = 12 (left-to-right for equal precedence)
+        self.assertEqual(evaluate_bodmas([8, 2, 3], ["/", "*"], "exact"), 12)
+
+    def test_negatives_allowed(self):
+        self.assertEqual(evaluate_bodmas([2, 9], ["-"], "exact"), -7)
+        self.assertEqual(evaluate_bodmas([2, 3, 4], ["-", "*"], "exact"), -10)
+        self.assertEqual(evaluate_bodmas([-6, 2], ["/"], "exact"), -3)
+
+    def test_division_rules(self):
+        # Non-exact division: 7 / 2 = 3.5
+        self.assertIsNone(evaluate_bodmas([7, 2], ["/"], "exact"))
+        self.assertEqual(evaluate_bodmas([7, 2], ["/"], "floor"), 3)
+        self.assertEqual(evaluate_bodmas([7, 2], ["/"], "round"), 4)
+        # Division by zero always invalid
+        self.assertIsNone(evaluate_bodmas([7, 0], ["/"], "exact"))
+        self.assertIsNone(evaluate_bodmas([7, 0], ["/"], "round"))
+        self.assertIsNone(evaluate_bodmas([7, 0], ["/"], "floor"))
+
+
+class TestBODMASSolver(unittest.TestCase):
+    def test_requires_at_least_one_operation(self):
+        solver = BODMASSolver(division_rule="exact")
+        # Even though 4 and 2 can concatenate to 42, no operations -> no solution
+        self.assertIsNone(solver.solve([4, 2], [], 42))
+
+    def test_compound_digits_and_op_inventory(self):
+        solver = BODMASSolver(division_rule="exact", max_ops=2)
+        # Hand has [1, 2, 5] and ['+']; target 26 -> 21 + 5 = 26
+        sol = solver.solve([1, 2, 5], ["+"], 26)
+        self.assertIsNotNone(sol)
+        self.assertTrue(sol.exact)
+        self.assertEqual(sol.value, 26)
+        self.assertEqual(sol.op_cards_used, ("+",))
+        self.assertEqual(Counter(sol.num_cards_used), Counter([1, 2, 5]))
+
+    def test_strict_multiset_adherence(self):
+        solver = BODMASSolver(division_rule="exact", max_ops=2)
+        nums = [1, 3, 7, 9]
+        ops = ["+", "-"]
+        sol = solver.solve(nums, ops, -50)
+        self.assertIsNotNone(sol)
+        # Verify used cards are a subset of hand multiset
+        self.assertFalse(Counter(sol.num_cards_used) - Counter(nums))
+        self.assertFalse(Counter(sol.op_cards_used) - Counter(ops))
+        # Verify at least 1 op used
+        self.assertGreaterEqual(len(sol.op_cards_used), 1)
+        # Verify equation evaluates to sol.value
+        self.assertEqual(
+            evaluate_bodmas(sol.operands, sol.ops, "exact"), sol.value
+        )
+
+    def test_no_leading_zeros_in_compound_numbers(self):
+        solver = BODMASSolver(division_rule="exact", max_ops=1)
+        sol = solver.solve([0, 5, 2], ["+"], 7)
+        self.assertIsNotNone(sol)
+        # Should be 5 + 2 = 7 (not 05 + 2)
+        self.assertNotIn((0, 5), [sol.num_cards_used[:2]])
+        self.assertEqual(sol.value, 7)
+
+    def test_negative_target_solving(self):
+        solver = BODMASSolver(division_rule="exact", max_ops=1)
+        sol = solver.solve([2, 9, 5], ["-"], -7)
+        self.assertIsNotNone(sol)
+        self.assertTrue(sol.exact)
+        self.assertEqual(sol.value, -7)
+
+
+class TestDeckAndTable(unittest.TestCase):
+    def test_buried_table_card_reclamation(self):
+        rng = random.Random(42)
+        table = Table("N_OP_N")
+        table.stacks[0] = [1, 2, 3]  # 1 and 2 are buried; 3 is visible
+        table.stacks[1] = ["+", "-"]
+        table.stacks[2] = [4]
+
+        reclaimed_n = table.reclaim_buried("N")
+        self.assertEqual(reclaimed_n, [1, 2])
+        self.assertEqual(table.top_cards(), [3, "-", 4])
+
+        reclaimed_op = table.reclaim_buried("OP")
+        self.assertEqual(reclaimed_op, ["+"])
+        self.assertEqual(table.top_cards(), [3, "-", 4])
+
+    def test_nn_op_nn_table_evaluation(self):
+        table = Table("NN_OP_NN")
+        table.stacks = [[2], [5], ["+"], [1], [4]]
+        self.assertEqual(table.evaluate("exact"), 39)
+        # Tens digit 0 evaluates cleanly as 1-digit number
+        table.stacks = [[0], [5], ["*"], [1], [2]]
+        self.assertEqual(table.evaluate("exact"), 60)
+
+
+class TestGameEngine(unittest.TestCase):
+    def test_mid_range_table_layouts(self):
+        t1 = Table("NN_OP_N")
+        t1.stacks = [[4], [7], ["+"], [8]]
+        self.assertEqual(t1.evaluate("exact"), 55)
+
+        t2 = Table("NN_OP_N_OP_N")
+        t2.stacks = [[4], [2], ["+"], [7], ["*"], [5]]
+        # BODMAS: 42 + (7 * 5) = 77
+        self.assertEqual(t2.evaluate("exact"), 77)
+
+    def test_ffa_2_to_6_players_all_layouts(self):
+        for layout in ("N_OP_N", "N_OP_N_OP_N", "NN_OP_N", "NN_OP_N_OP_N", "NN_OP_NN"):
+            for p_count in (2, 3, 4, 5, 6):
+                cfg = GameConfig(
+                    player_count=p_count,
+                    table_layout=layout,
+                    target_score=10,
+                    max_rounds=30,
+                )
+                res = GameEngine(cfg, seed=100 + p_count).play_game()
+                self.assertGreaterEqual(res.rounds_played, 1)
+                self.assertEqual(len(res.final_scores), p_count)
+                self.assertGreaterEqual(len(res.winner_ids), 1)
+                self.assertEqual(res.deck_starvations, 0)
+
+    def test_replacement_order_variants(self):
+        for order in ("loser_last", "winner_last"):
+            for scaling in ("fixed", "scaled"):
+                cfg = GameConfig(
+                    player_count=6,
+                    replacement_order=order,
+                    replacement_scaling=scaling,
+                    target_score=12,
+                )
+                res = GameEngine(cfg, seed=7).play_game()
+                self.assertGreaterEqual(res.rounds_played, 1)
+                self.assertEqual(res.deck_starvations, 0)
+
+    def test_skill_profiles(self):
+        for profile in ("optimal", "casual", "mixed"):
+            cfg = GameConfig(
+                player_count=4,
+                table_layout="NN_OP_N",
+                hand_numbers=4,
+                hand_ops=2,
+                skill_profile=profile,
+                target_score=12,
+            )
+            res = GameEngine(cfg, seed=99).play_game()
+            self.assertGreaterEqual(res.rounds_played, 1)
+            self.assertEqual(res.deck_starvations, 0)
+
+    def test_team_modes(self):
+        for mode in ("shared_best", "shared_sum", "partner_assist"):
+            for p_count, t_size in ((4, 2), (6, 2), (6, 3)):
+                cfg = GameConfig(
+                    player_count=p_count,
+                    team_mode=mode,
+                    team_size=t_size,
+                    target_score=12,
+                )
+                res = GameEngine(cfg, seed=21).play_game()
+                self.assertEqual(len(res.final_scores), p_count // t_size)
+                self.assertGreaterEqual(res.rounds_played, 1)
+
+
+if __name__ == "__main__":
+    unittest.main()

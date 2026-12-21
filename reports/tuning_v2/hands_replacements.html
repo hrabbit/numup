@@ -1,0 +1,124 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>NumUp Round 2 Tuning Report — Hands & Replacements</title>
+  <link rel="stylesheet" href="styles.css" />
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <a class="brand" href="index.html">
+        <span class="brand-badge">NUMUP v2</span>
+        <span>Round 2 Tuning &amp; 2–6p Balance Report</span>
+      </a>
+      <nav>
+        <a href="index.html" class="">Recommendation</a>
+<a href="layouts_scaling.html" class="">2–6p Scaling</a>
+<a href="hands_replacements.html" class="active">Hands & Replacements</a>
+<a href="skills_teams.html" class="">Skills, Div & Teams</a>
+      </nav>
+    </div>
+  </header>
+
+  <main class="container">
+    
+    <section class="hero">
+      <h1>Tighter Hands &amp; Table Replacement Dynamics</h1>
+      <p>
+        Finding the optimal hand split <code>(N, O)</code> on <code>NN_OP_N</code>, and comparing
+        <code>loser_last</code> (catch-up) vs. <code>winner_last</code> (snowball) at 6 players.
+      </p>
+    </section>
+
+    <div class="callout good">
+      <strong>Clear Winners:</strong><br/>
+      1. <strong>Hand Size:</strong> <code>4N / 2O</code> hits <strong>9.9 rounds</strong> right in the 8–12 round target window (whereas <code>3N/2O</code> stretches to 16.8 rounds and <code>4N/1O</code> to 14.3).<br/>
+      2. <strong>Replacement Order:</strong> On non-saturated 6p tables, <strong><code>loser_last</code></strong> produces more lead changes (<strong>2.86 vs. 2.03</strong> on 3N/2O; <strong>1.34 vs. 1.09</strong> on 4N/2O) while <code>winner_last</code> lets leaders close games earlier.
+    </div>
+
+    <div class="grid-2">
+      <div class="card">
+        <h2>Hand Size Split on NN_OP_N (4p)</h2>
+        <p class="subtitle">Rounds played vs. Exact-Hit % across 3N/2O, 4N/1O, 4N/2O, and 4N/3O</p>
+        <div class="chart-wrap"><canvas id="handsChart"></canvas></div>
+      </div>
+      <div class="card">
+        <h2>6p Replacement Order: loser_last vs. winner_last</h2>
+        <p class="subtitle">Lead changes per game — loser_last reliably drives more comebacks</p>
+        <div class="chart-wrap"><canvas id="replChart"></canvas></div>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>Tighter Hands Table (4p, NN_OP_N, 3/1 &rarr; 15)</h2>
+      <table><thead><tr><th>Configuration</th><th>Rounds</th><th>Exact-Hit %</th><th>|Target| p50 / p95</th><th>Lead Changes</th><th>Avg Dist</th><th>Reshuffles</th></tr></thead><tbody><tr><td><strong>3N / 2O</strong></td><td><span class='pill alert'>16.8 &plusmn; 3.5</span></td><td><span class='pill good'>42.1%</span></td><td>32 / 189</td><td>1.80</td><td>7.9</td><td>6.8</td></tr>
+<tr><td><strong>4N / 1O</strong></td><td><span class='pill warn'>14.3 &plusmn; 3.4</span></td><td><span class='pill good'>56.1%</span></td><td>35 / 168</td><td>2.26</td><td>6.0</td><td>5.6</td></tr>
+<tr><td><strong>4N / 2O</strong></td><td><span class='pill good'>9.9 &plusmn; 1.9</span></td><td><span class='pill good'>74.6%</span></td><td>42 / 260</td><td>1.29</td><td>2.6</td><td>4.3</td></tr>
+<tr><td><strong>4N / 3O</strong></td><td><span class='pill good'>8.3 &plusmn; 1.8</span></td><td><span class='pill warn'>84.1%</span></td><td>43 / 250</td><td>1.14</td><td>0.9</td><td>4.1</td></tr></tbody></table>
+    </div>
+
+    <div class="card">
+      <h2>6-Player Replacement Order &amp; Scaling Table (NN_OP_N)</h2>
+      <table><thead><tr><th>Configuration</th><th>Rounds</th><th>Exact-Hit %</th><th>|Target| p50 / p95</th><th>Lead Changes</th><th>Avg Dist</th><th>Reshuffles</th></tr></thead><tbody><tr><td><strong>3N/2O loser_last/fixed</strong></td><td><span class='pill alert'>17.9 &plusmn; 5.1</span></td><td><span class='pill good'>54.1%</span></td><td>29 / 132</td><td>2.86</td><td>2.9</td><td>13.1</td></tr>
+<tr><td><strong>3N/2O loser_last/scaled</strong></td><td><span class='pill alert'>16.5 &plusmn; 4.2</span></td><td><span class='pill good'>55.9%</span></td><td>24 / 97</td><td>2.23</td><td>2.4</td><td>11.6</td></tr>
+<tr><td><strong>3N/2O winner_last/fixed</strong></td><td><span class='pill alert'>14.7 &plusmn; 3.8</span></td><td><span class='pill good'>56.2%</span></td><td>28 / 140</td><td>2.03</td><td>3.4</td><td>10.5</td></tr>
+<tr><td><strong>3N/2O winner_last/scaled</strong></td><td><span class='pill alert'>15.4 &plusmn; 4.6</span></td><td><span class='pill good'>55.7%</span></td><td>25 / 144</td><td>2.29</td><td>4.2</td><td>10.7</td></tr>
+<tr><td><strong>4N/2O loser_last/fixed</strong></td><td><span class='pill good'>9.4 &plusmn; 2.2</span></td><td><span class='pill warn'>85.7%</span></td><td>41 / 192</td><td>1.34</td><td>0.9</td><td>8.1</td></tr>
+<tr><td><strong>4N/2O loser_last/scaled</strong></td><td><span class='pill good'>9.0 &plusmn; 1.7</span></td><td><span class='pill warn'>86.7%</span></td><td>44 / 153</td><td>1.09</td><td>0.7</td><td>7.3</td></tr>
+<tr><td><strong>4N/2O winner_last/fixed</strong></td><td><span class='pill good'>8.2 &plusmn; 2.0</span></td><td><span class='pill warn'>88.2%</span></td><td>37 / 140</td><td>1.09</td><td>1.2</td><td>6.8</td></tr>
+<tr><td><strong>4N/2O winner_last/scaled</strong></td><td><span class='pill good'>9.1 &plusmn; 1.9</span></td><td><span class='pill warn'>85.8%</span></td><td>46 / 245</td><td>1.49</td><td>0.9</td><td>7.2</td></tr></tbody></table>
+    </div>
+    
+    <div class="pager">
+      <a href="layouts_scaling.html">&larr; 2–6p Scaling</a>
+      <a href="skills_teams.html">Skills, Div & Teams &rarr;</a>
+    </div>
+  </main>
+
+  <footer>
+    NumUp Round 2 Tuning Report &bull; 35 simulated games per configuration &bull;
+    <a href="../baseline/index.html" style="color: var(--accent);">View Baseline v1 Report</a>
+  </footer>
+
+  <script>
+    if (window.Chart) {
+      Chart.defaults.color = '#cbd5e1';
+      Chart.defaults.borderColor = '#334155';
+      Chart.defaults.font.family = '-apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif';
+    }
+    
+    new Chart(document.getElementById('handsChart'), {
+      type: 'bar',
+      data: {
+        labels: ['3N / 2O', '4N / 1O', '4N / 2O', '4N / 3O'],
+        datasets: [
+          { label: 'Avg Rounds', data: [16.83, 14.31, 9.89, 8.29], backgroundColor: '#38bdf8', borderRadius: 5, yAxisID: 'y' },
+          { label: 'Exact-Hit %', data: [42.1, 56.1, 74.6, 84.1], type: 'line', borderColor: '#34d399', backgroundColor: '#34d399', borderWidth: 3, tension: 0.2, yAxisID: 'y1' }
+        ]
+      },
+      options: {
+        responsive: true, maintainAspectRatio: false,
+        scales: {
+          y: { beginAtZero: true, max: 20, title: { display: true, text: 'Avg Rounds' } },
+          y1: { beginAtZero: true, max: 100, position: 'right', grid: { drawOnChartArea: false }, title: { display: true, text: 'Exact-Hit %' } }
+        }
+      }
+    });
+
+    new Chart(document.getElementById('replChart'), {
+      type: 'bar',
+      data: {
+        labels: ['3N/2O loser_last/fixed', '3N/2O loser_last/scaled', '3N/2O winner_last/fixed', '3N/2O winner_last/scaled', '4N/2O loser_last/fixed', '4N/2O loser_last/scaled', '4N/2O winner_last/fixed', '4N/2O winner_last/scaled'],
+        datasets: [
+          { label: 'Lead Changes / Game', data: [2.86, 2.23, 2.03, 2.29, 1.34, 1.09, 1.09, 1.49], backgroundColor: ['#34d399','#34d399','#fbbf24','#fbbf24','#34d399','#34d399','#fbbf24','#fbbf24'], borderRadius: 5 }
+        ]
+      },
+      options: { responsive: true, maintainAspectRatio: false, scales: { y: { beginAtZero: true, max: 3.2, title: { display: true, text: 'Avg Lead Changes' } } } }
+    });
+    
+  </script>
+</body>
+</html>

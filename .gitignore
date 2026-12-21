@@ -1,0 +1,10 @@
+# Byte-compiled / optimized / DLL files
+__pycache__/
+*.py[cod]
+
+# Antigravity session ID
+.agy-conversation-id
+
+# Local web database
+web/*.db
+

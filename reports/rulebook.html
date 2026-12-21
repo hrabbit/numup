@@ -1,0 +1,423 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>NumUp — Printable Player Rulebook</title>
+  <style>
+    :root {
+      --ink: #0f172a;
+      --muted: #475569;
+      --accent: #0284c7;
+      --accent-soft: #e0f2fe;
+      --green: #059669;
+      --green-soft: #d1fae5;
+      --border: #cbd5e1;
+      --bg-card: #f8fafc;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      padding: 2rem 1rem 4rem;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif;
+      color: var(--ink);
+      background: #e2e8f0;
+      line-height: 1.55;
+    }
+
+    .sheet {
+      max-width: 820px;
+      margin: 0 auto 1.5rem;
+      background: #ffffff;
+      border-radius: 14px;
+      padding: 2.25rem 2.5rem;
+      box-shadow: 0 8px 28px rgba(15, 23, 42, 0.1);
+    }
+
+    .print-bar {
+      max-width: 820px;
+      margin: 0 auto 1rem;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 1rem;
+    }
+
+    .print-bar a {
+      color: var(--accent);
+      text-decoration: none;
+      font-weight: 600;
+      font-size: 0.9rem;
+    }
+
+    .btn-print {
+      background: var(--accent);
+      color: #fff;
+      border: none;
+      padding: 0.55rem 1.1rem;
+      border-radius: 8px;
+      font-weight: 600;
+      font-size: 0.9rem;
+      cursor: pointer;
+    }
+
+    .btn-print:hover { background: #0369a1; }
+
+    .header-banner {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      border-bottom: 3px solid var(--ink);
+      padding-bottom: 0.9rem;
+      margin-bottom: 1.25rem;
+      gap: 1rem;
+    }
+
+    .title-block {
+      display: flex;
+      align-items: center;
+      gap: 0.9rem;
+    }
+
+    .rulebook-logo {
+      height: 68px;
+      width: auto;
+      display: block;
+    }
+
+    .title-block h1 {
+      margin: 0;
+      font-size: 2.2rem;
+      letter-spacing: -0.03em;
+      line-height: 1.05;
+    }
+
+    .title-block p {
+      margin: 0.25rem 0 0;
+      color: var(--muted);
+      font-size: 0.95rem;
+    }
+
+    .meta-pills {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.4rem;
+      justify-content: flex-end;
+    }
+
+    .pill {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      padding: 0.25rem 0.65rem;
+      border-radius: 999px;
+      font-size: 0.78rem;
+      font-weight: 600;
+      color: var(--ink);
+    }
+
+    .pill.accent {
+      background: var(--accent-soft);
+      border-color: #7dd3fc;
+      color: #0369a1;
+    }
+
+    h2 {
+      margin: 1.5rem 0 0.5rem;
+      font-size: 1.18rem;
+      color: var(--accent);
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      border-bottom: 1px solid var(--border);
+      padding-bottom: 0.25rem;
+    }
+
+    h3 {
+      margin: 1rem 0 0.35rem;
+      font-size: 1rem;
+      color: var(--ink);
+    }
+
+    ul, ol {
+      margin: 0.35rem 0 0.75rem;
+      padding-left: 1.35rem;
+    }
+
+    li { margin-bottom: 0.3rem; }
+
+    .box {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 0.9rem 1.15rem;
+      margin: 0.85rem 0;
+    }
+
+    .box.highlight {
+      background: var(--accent-soft);
+      border-color: #7dd3fc;
+    }
+
+    .box.green {
+      background: var(--green-soft);
+      border-color: #6ee7b7;
+    }
+
+    .grid-2 {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 1rem;
+      margin: 0.75rem 0;
+    }
+
+    .card-demo {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      min-width: 1.85rem;
+      height: 2.2rem;
+      padding: 0 0.45rem;
+      border-radius: 6px;
+      font-weight: 800;
+      font-size: 0.95rem;
+      border: 1.5px solid var(--ink);
+      background: #fff;
+      margin: 0 0.12rem;
+    }
+
+    .card-demo.op {
+      background: var(--accent-soft);
+      border-color: var(--accent);
+      color: #0369a1;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.88rem;
+      margin: 0.75rem 0;
+    }
+
+    th, td {
+      padding: 0.55rem 0.7rem;
+      border: 1px solid var(--border);
+      text-align: left;
+    }
+
+    th {
+      background: var(--bg-card);
+      font-size: 0.8rem;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+    }
+
+    .quick-ref {
+      border: 2px dashed var(--ink);
+      border-radius: 12px;
+      padding: 1rem 1.25rem;
+      background: #fffbeb;
+      margin-top: 1.25rem;
+    }
+
+    .quick-ref h2 {
+      margin-top: 0;
+      color: #92400e;
+      border-bottom-color: #fcd34d;
+    }
+
+    .page-break {
+      break-before: page;
+      page-break-before: always;
+    }
+
+    @media (max-width: 640px) {
+      .sheet { padding: 1.4rem; }
+      .grid-2 { grid-template-columns: 1fr; }
+      .header-banner { flex-direction: column; align-items: flex-start; }
+    }
+
+    @media print {
+      body {
+        background: #fff;
+        padding: 0;
+      }
+      .print-bar { display: none; }
+      .sheet {
+        box-shadow: none;
+        border-radius: 0;
+        padding: 0.4in 0.5in;
+        margin: 0;
+        max-width: none;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="print-bar">
+    <a href="tuning_v2/index.html">&larr; Back to Round 2 Balance Report</a>
+    <button class="btn-print" onclick="window.print()">Print / Save as PDF</button>
+  </div>
+
+  <!-- PAGE 1 -->
+  <article class="sheet">
+    <div class="header-banner">
+      <div class="title-block">
+        <img class="rulebook-logo" src="assets/numup_logo.png" alt="NumUp Logo" />
+        <div>
+          <h1>NumUp</h1>
+          <p>Official Player Rulebook &bull; Playtest Edition</p>
+        </div>
+      </div>
+      <div class="meta-pills">
+        <span class="pill accent">2–6 Players</span>
+        <span class="pill">15–20 Min</span>
+        <span class="pill">Ages 8+</span>
+        <span class="pill">No Calculators</span>
+      </div>
+    </div>
+
+    <div class="box highlight">
+      <strong>Objective:</strong> Be the first player to reach <strong>15 points</strong> by building equations from your hand that match—or come closest to—the <strong>Target</strong> value on the table. Pen and paper are welcome; calculators are forbidden!
+    </div>
+
+    <div class="grid-2">
+      <div class="box">
+        <h3 style="margin-top:0;">Components (104 Cards)</h3>
+        <ul>
+          <li><strong>60 Number Cards</strong>: 6 copies each of <code>0</code>–<code>9</code></li>
+          <li><strong>44 Operation Cards</strong>: 14 <code>+</code>, 14 <code>&minus;</code>, 10 <code>&times;</code>, 6 <code>&divide;</code></li>
+          <li>Scratch pads &amp; pens, tally sheet or tokens</li>
+          <li>Optional <strong>60–90s shared sand timer</strong></li>
+        </ul>
+      </div>
+      <div class="box">
+        <h3 style="margin-top:0;">Setup</h3>
+        <ol>
+          <li>Shuffle Numbers and Operations into 2 draw piles.</li>
+          <li>Deal each player <strong>4 Numbers + 2 Operations</strong>.</li>
+          <li>Deal the starting <strong>Table Equation</strong> face up (see below).</li>
+        </ol>
+      </div>
+    </div>
+
+    <h2>Table Layouts</h2>
+    <ul>
+      <li>
+        <strong>Standard Mode (4 cards — <code>NN op N</code>):</strong>
+        <span class="card-demo">4</span><span class="card-demo">7</span>
+        <span class="card-demo op">+</span>
+        <span class="card-demo">8</span>
+        &rarr; <strong>Target = 55</strong>
+      </li>
+      <li>
+        <strong>Advanced BODMAS Mode (6 cards — <code>NN op N op N</code>):</strong>
+        <span class="card-demo">4</span><span class="card-demo">2</span>
+        <span class="card-demo op">+</span>
+        <span class="card-demo">7</span>
+        <span class="card-demo op">&times;</span>
+        <span class="card-demo">5</span>
+        &rarr; <strong>Target = 77</strong>
+      </li>
+    </ul>
+    <p style="font-size:0.88rem; color:var(--muted); margin-top:0;">
+      A <code>0</code> in the tens position simply reads as a 1-digit number (e.g., <code>0 5</code> = <code>5</code>). If the starting table divides by <code>0</code> (or gives a non-whole fraction in Standard Division), discard and redraw that card.
+    </p>
+
+    <h2>Playing a Round</h2>
+
+    <h3>1. Confirm the Target</h3>
+    <p>Everyone calculates and agrees on the Table's Target value using strict <strong>BODMAS / PEMDAS</strong> (Multiply &amp; Divide left-to-right before Add &amp; Subtract). Negative targets are valid!</p>
+
+    <h3>2. Solve Simultaneously</h3>
+    <p>All players play <strong>at once</strong> using their hand to get as close as possible to the Target (optional shared 60–90s timer applies equally to everyone):</p>
+    <ul>
+      <li><strong>Compound Numbers:</strong> Combine digits into multi-digit numbers (e.g., <code>1</code> and <code>2</code> &rarr; <code>1</code>, <code>2</code>, <code>12</code>, or <code>21</code>; no leading zeros like <code>05</code>).</li>
+      <li><strong>Minimum Math Rule:</strong> You must use <strong>at least 1 Operation card</strong> (pure digit matching without an operation is not allowed).</li>
+      <li><strong>Strict BODMAS / PEMDAS</strong> and <strong>Negative Numbers Allowed</strong> (e.g., <code>2 &minus; 9 = &minus;7</code>).</li>
+      <li><strong>Division:</strong> Standard rule is <strong>exact whole-number division</strong> (no remainders, no <code>&divide; 0</code>). <em>Family/Kids Option:</em> round division results to the nearest whole number.</li>
+    </ul>
+
+    <h3>3. Reveal &amp; Score</h3>
+    <div class="box green">
+      <strong>Exact Match = 3 points</strong> (every player who hits Exact gets 3 pts!) &nbsp;&bull;&nbsp;
+      <strong>Closest (if no Exact) = 1 point</strong> (all tied players get 1 pt!)<br/>
+      <strong>First player to 15+ points wins!</strong> (If tied for 1st, play one sudden-death tiebreaker round.)
+    </div>
+  </article>
+
+  <!-- PAGE 2 -->
+  <article class="sheet page-break">
+    <h2 style="margin-top:0;">4. Discard, Optional Cycle &amp; Refill</h2>
+    <ol>
+      <li>Discard all cards you used in your submitted equation.</li>
+      <li><strong>Optional Hand Refresh:</strong> Before drawing, you may also discard up to <strong>1 unused Number card and/or 1 unused Operation card</strong>.</li>
+      <li>Draw back up to <strong>4 Number cards</strong> and <strong>2 Operation cards</strong>.</li>
+    </ol>
+    <p style="font-size:0.88rem; color:var(--muted);">
+      <strong>Reshuffling:</strong> When a draw pile runs out, reshuffle its discard pile together with any <strong>buried cards</strong> sitting underneath the top visible card on each table slot.
+    </p>
+
+    <h2>5. Mutate the Table (Catch-Up Order)</h2>
+    <ul>
+      <li><strong>Turn Order:</strong> Act from <strong>best to worst</strong> in the round just played—Exact/Closest winners go <em>first</em>, and the player <strong>furthest from the Target goes last</strong> so trailing players get the final say on the next Target!</li>
+      <li><strong>Replacements:</strong> Exact-match players replace <strong>2 cards</strong>; all other players replace <strong>1 card</strong>. <em>(Optional 5–6p rule: everyone replaces 1 card to cut reshuffles.)</em></li>
+      <li><strong>How to Replace:</strong> Choose either the <strong>Number</strong> or <strong>Operation</strong> pile, reveal the top card <strong>face up</strong>, check your hand, and cover any table card of the <strong>same type</strong>. Placements creating <code>&divide; 0</code> (or invalid division) are not allowed—if no legal slot exists, discard and redraw.</li>
+    </ul>
+
+    <h2>Worked Example Round</h2>
+    <div class="box">
+      <p style="margin-top:0;"><strong>Table:</strong> <code>4 7 + 8</code> &rarr; <strong>Target = 55</strong></p>
+      <ul>
+        <li><strong>Alex</strong> holds <code>[6, 9, 2, 1]</code> + <code>[&times;, +]</code> &rarr; plays <code>6 &times; 9 + 1 = 55</code> (<strong>Exact! +3 pts</strong>)</li>
+        <li><strong>Sam</strong> holds <code>[5, 8, 3, 0]</code> + <code>[&minus;, +]</code> &rarr; plays <code>58 &minus; 3 = 55</code> (<strong>Exact! +3 pts</strong>)</li>
+        <li><strong>Mia</strong> holds <code>[4, 9, 7, 2]</code> + <code>[+, &minus;]</code> &rarr; plays <code>49 + 7 = 56</code> (off by 1 &rarr; <strong>0 pts</strong>)</li>
+      </ul>
+      <p style="margin-bottom:0;">Everyone discards used cards, optionally cycles up to 1N + 1O, and refills to <code>4N / 2O</code>. Alex and Sam each replace 2 table cards first; <strong>Mia goes last</strong> and replaces 1 card to line up the next Target with her hand!</p>
+    </div>
+
+    <h2>Team Play Modes (4 or 6 Players)</h2>
+    <table>
+      <thead>
+        <tr>
+          <th>Mode</th>
+          <th>Formats</th>
+          <th>Target Score</th>
+          <th>Rules</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td><strong>Shared Sum</strong> <em>(Recommended)</em></td>
+          <td>2v2, 2v2v2, 3v3</td>
+          <td><strong>20 pts</strong> (teams of 2)<br/><strong>30 pts</strong> (teams of 3)</td>
+          <td>Teammates play individual hands and pool points into a shared team score; coordinate table replacements together.</td>
+        </tr>
+        <tr>
+          <td><strong>Best of Team</strong></td>
+          <td>2v2, 2v2v2, 3v3</td>
+          <td><strong>20 pts</strong></td>
+          <td>Only each team's single closest/exact answer scores each round.</td>
+        </tr>
+        <tr>
+          <td><strong>Family Assist Tokens</strong> <em>(Add-On)</em></td>
+          <td>Any Team</td>
+          <td>Same as above</td>
+          <td>Great for pairing an adult with a younger player: each team gets <strong>2 Assist Tokens</strong> per game to let a player borrow <strong>1 card</strong> from a teammate for a round.</td>
+        </tr>
+      </tbody>
+    </table>
+
+    <div class="quick-ref">
+      <h2>Table Quick-Reference Card</h2>
+      <ul style="margin-bottom:0;">
+        <li><strong>Hand Size:</strong> Always <strong>4 Numbers + 2 Operations</strong></li>
+        <li><strong>Valid Answer:</strong> &ge;1 Operation &bull; Strict BODMAS &bull; Negatives OK &bull; No Calculators</li>
+        <li><strong>Scoring:</strong> Exact = <strong>3 pts</strong> &bull; Closest = <strong>1 pt</strong> &bull; Ties = Full Points &bull; First to <strong>15</strong> wins</li>
+        <li><strong>Refill:</strong> Discard used cards + optional 1N / 1O &rarr; draw back to <strong>4N / 2O</strong></li>
+        <li><strong>Table Replace:</strong> Winners first (2 cards if Exact), furthest last (1 card) &mdash; draw face up, check hand, cover same type</li>
+      </ul>
+    </div>
+  </article>
+</body>
+</html>

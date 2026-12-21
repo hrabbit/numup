@@ -1,0 +1,314 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>NumUp — Online Card Equation Game</title>
+  <link rel="stylesheet" href="/static/styles.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="brand" id="brandHome" role="button" tabindex="0">
+        <img src="/assets/numup_logo.png" alt="NumUp Logo" class="brand-logo" />
+        <div>
+          <div class="brand-title">NumUp</div>
+          <div class="brand-sub">2–6 Player Simultaneous Math Card Game</div>
+        </div>
+      </div>
+      <div class="user-bar" id="userBar" hidden>
+        <span class="user-pill" id="userPill"></span>
+        <button class="btn btn-ghost btn-sm" id="btnLeaveRoom" hidden>Leave View</button>
+        <button class="btn btn-danger btn-sm" id="btnAbandonRoom" hidden>Abandon Room</button>
+        <button class="btn btn-ghost btn-sm" id="btnLogout">Sign Out</button>
+      </div>
+    </div>
+  </header>
+
+  <main class="app-main">
+    <div id="toast" class="toast" hidden></div>
+
+    <!-- VIEW 1: AUTH -->
+    <section id="viewAuth" class="view-centered">
+      <div class="panel auth-panel">
+        <div class="auth-hero">
+          <img src="/assets/numup_logo.png" alt="NumUp" class="auth-logo" />
+          <h1>Welcome to NumUp</h1>
+          <p>Register or sign in to create rooms, add AI opponents by skill level, and race the clock.</p>
+        </div>
+        <div class="tabs">
+          <button class="tab active" id="tabRegister">Register</button>
+          <button class="tab" id="tabLogin">Sign In</button>
+        </div>
+
+        <form id="formRegister" class="stack">
+          <label>Username
+            <input type="text" id="regUsername" required minlength="2" maxlength="24" placeholder="e.g. scott" autocomplete="username" />
+          </label>
+          <label>Display Name
+            <input type="text" id="regDisplay" maxlength="28" placeholder="Shown at the table" />
+          </label>
+          <label>Password
+            <input type="password" id="regPassword" required minlength="4" placeholder="At least 4 characters" autocomplete="new-password" />
+          </label>
+          <button type="submit" class="btn btn-primary">Create Account &amp; Play</button>
+        </form>
+
+        <form id="formLogin" class="stack" hidden>
+          <label>Username
+            <input type="text" id="loginUsername" required autocomplete="username" />
+          </label>
+          <label>Password
+            <input type="password" id="loginPassword" required autocomplete="current-password" />
+          </label>
+          <button type="submit" class="btn btn-primary">Sign In</button>
+        </form>
+      </div>
+    </section>
+
+    <!-- VIEW 2: ROOMS HUB -->
+    <section id="viewHub" hidden>
+      <div class="hub-grid">
+        <div class="panel">
+          <h2>Create a Room</h2>
+          <p class="muted">Configure your table rules, then fill empty seats with friends or AI bots.</p>
+          <form id="formCreateRoom" class="stack">
+            <label>Room Name
+              <input type="text" id="roomName" placeholder="Family Game Night" maxlength="40" />
+            </label>
+            <div class="form-row-2">
+              <label>Max Players
+                <select id="roomMaxPlayers">
+                  <option value="2">2 Players</option>
+                  <option value="3">3 Players</option>
+                  <option value="4" selected>4 Players</option>
+                  <option value="5">5 Players</option>
+                  <option value="6">6 Players</option>
+                </select>
+              </label>
+              <label>Table Layout
+                <select id="roomLayout">
+                  <option value="NN_OP_N" selected>Standard (NN op N)</option>
+                  <option value="NN_OP_N_OP_N">Advanced BODMAS (NN op N op N)</option>
+                </select>
+              </label>
+            </div>
+            <div class="form-row-2">
+              <label>Round Timer
+                <select id="roomTimer">
+                  <option value="0">Unlimited (No Timer)</option>
+                  <option value="45">45 seconds</option>
+                  <option value="60" selected>60 seconds</option>
+                  <option value="90">90 seconds</option>
+                  <option value="120">120 seconds</option>
+                </select>
+              </label>
+              <label>Target Score
+                <select id="roomTargetScore">
+                  <option value="10">10 pts (Quick)</option>
+                  <option value="15" selected>15 pts (Standard 15–20m)</option>
+                  <option value="20">20 pts (Extended)</option>
+                </select>
+              </label>
+            </div>
+            <div class="form-row-2">
+              <label>Division Rule
+                <select id="roomDivision">
+                  <option value="exact" selected>Exact Whole Numbers</option>
+                  <option value="round">Rounded (Kid Friendly)</option>
+                </select>
+              </label>
+              <label>Table Replacement Order
+                <select id="roomReplOrder">
+                  <option value="loser_last" selected>Catch-Up (Furthest Last)</option>
+                  <option value="winner_last">Reward (Winner Last)</option>
+                </select>
+              </label>
+            </div>
+            <label class="checkbox-row">
+              <input type="checkbox" id="roomLivePreview" checked />
+              <span>Show live equation total (Web No-Paper Mode)</span>
+            </label>
+            <button type="submit" class="btn btn-primary">Create Room</button>
+          </form>
+        </div>
+
+        <div class="panel">
+          <div class="panel-header">
+            <h2>Join an Open Room</h2>
+            <button class="btn btn-ghost btn-sm" id="btnRefreshRooms">Refresh</button>
+          </div>
+          <div class="join-code-row">
+            <input type="text" id="joinCodeInput" placeholder="Enter Room Code (e.g. A1B2C3)" maxlength="8" />
+            <button class="btn btn-secondary" id="btnJoinCode">Join Code</button>
+          </div>
+          <div id="roomsList" class="rooms-list"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- VIEW 3: ROOM LOBBY -->
+    <section id="viewLobby" hidden>
+      <div class="panel lobby-panel">
+        <div class="lobby-header">
+          <div>
+            <h2 id="lobbyRoomName">Room</h2>
+            <div class="meta-row" id="lobbySettingsPills"></div>
+          </div>
+          <div class="room-code-box">
+            <span class="muted">ROOM CODE</span>
+            <strong id="lobbyRoomCode">------</strong>
+          </div>
+        </div>
+
+        <div class="seats-grid" id="lobbySeats"></div>
+
+        <div class="lobby-controls" id="hostLobbyControls" hidden>
+          <div class="bot-adder">
+            <label class="inline-label">Fill empty seat with AI:
+              <select id="botSkillSelect">
+                <option value="novice">Novice (Kid — 1-op single digits)</option>
+                <option value="casual" selected>Casual (1-op + compound digits)</option>
+                <option value="expert">Expert (Adult — full 2-op BODMAS)</option>
+              </select>
+            </label>
+            <button class="btn btn-secondary" id="btnAddBot">+ Add Bot</button>
+          </div>
+          <button class="btn btn-primary btn-lg" id="btnStartGame">Start Game</button>
+        </div>
+        <p class="muted" id="waitingHostMsg" hidden>Waiting for the room host to start the game…</p>
+      </div>
+    </section>
+
+    <!-- VIEW 4: LIVE GAME TABLE -->
+    <section id="viewGame" hidden>
+      <div class="game-layout">
+        <div class="game-main">
+          <!-- Top HUD -->
+          <div class="hud-bar hud-bar-3">
+            <div class="hud-item">
+              <span class="hud-label">ROUND</span>
+              <strong id="hudRound">1</strong>
+            </div>
+            <div class="hud-item hud-clock" id="hudClockBox">
+              <span class="hud-label">CLOCK</span>
+              <strong id="hudClock">--</strong>
+            </div>
+            <div class="hud-item">
+              <span class="hud-label">DECKS</span>
+              <strong id="hudDecks">60N / 44O</strong>
+            </div>
+          </div>
+
+          <!-- Central Table Equation + Dominant Target Hero -->
+          <div class="table-area panel">
+            <div class="table-header">
+              <h3>Table Equation</h3>
+              <span class="phase-badge" id="phaseBadge">SOLVING</span>
+            </div>
+            <div class="table-stage">
+              <div class="table-cards" id="tableCards"></div>
+              <div class="table-equals" aria-hidden="true">=</div>
+              <div class="target-hero" id="targetHeroBox">
+                <span class="target-hero-label">TARGET</span>
+                <strong class="target-hero-value" id="hudTarget">--</strong>
+              </div>
+            </div>
+            <p class="table-hint" id="tableHint"></p>
+          </div>
+
+          <!-- Dynamic Action Zone (Solving / Cycling / Replacing / Game Over) -->
+          <div class="panel action-zone" id="zoneSolving" hidden>
+            <div class="zone-header">
+              <h3>Your Equation Builder</h3>
+              <span class="muted" id="livePreviewText">Drag cards below to build your equation</span>
+            </div>
+            <div class="eq-stage">
+              <div class="drop-zone" id="equationDropZone">
+                <span class="drop-placeholder">Drop Number &amp; Operator cards here… Drag left/right to reorder, or drag back to your hand</span>
+              </div>
+              <div class="table-equals" aria-hidden="true">=</div>
+              <div class="player-total-hero" id="playerTotalBox">
+                <span class="player-total-label">YOUR TOTAL</span>
+                <strong class="player-total-value" id="playerTotalValue">—</strong>
+                <span class="player-total-delta" id="playerTotalDelta">Add cards</span>
+              </div>
+            </div>
+            <div class="action-buttons">
+              <button class="btn btn-ghost" id="btnClearEq">Clear</button>
+              <button class="btn btn-ghost" id="btnPassRound">Pass</button>
+              <button class="btn btn-primary" id="btnSubmitEq">Lock In Equation</button>
+            </div>
+          </div>
+
+          <div class="panel action-zone" id="zoneCycling" hidden>
+            <div class="zone-header">
+              <h3>Round Results</h3>
+              <span class="pill">Before Drawing Up</span>
+            </div>
+            <div class="results-list" id="roundResultsList"></div>
+            <div class="cycle-callout" id="cycleCallout">
+              <strong>Optional Discard:</strong> Click up to <strong>1 Number</strong> and <strong>1 Operator</strong> in your hand below to discard before drawing back up to 4N / 2O.
+              <span class="cycle-counts" id="cycleCounts">Selected: 0/1 Number &bull; 0/1 Operator</span>
+            </div>
+            <div class="action-buttons">
+              <button class="btn btn-primary" id="btnConfirmCycle">Refill Hand &amp; Continue</button>
+            </div>
+          </div>
+
+          <div class="panel action-zone" id="zoneReplacing" hidden>
+            <div class="zone-header">
+              <h3>Table Replacement Phase</h3>
+              <span class="muted" id="replaceStatusText"></span>
+            </div>
+            <div id="myReplaceControls" class="replace-controls" hidden>
+              <div id="drawPileButtons" class="draw-pile-buttons">
+                <button class="btn btn-secondary" id="btnDrawNum">Draw Number Card</button>
+                <button class="btn btn-secondary" id="btnDrawOp">Draw Operator Card</button>
+              </div>
+              <div id="pendingDrawArea" class="pending-draw-area" hidden>
+                <span class="muted">Drag this revealed card onto a highlighted table slot above (or click the slot):</span>
+                <div id="pendingCardContainer"></div>
+              </div>
+            </div>
+          </div>
+
+          <div class="panel action-zone" id="zoneGameOver" hidden>
+            <div class="gameover-banner">
+              <h2 id="winnerBanner">Game Over!</h2>
+              <div class="results-list" id="finalResultsList"></div>
+              <div class="action-buttons" id="gameOverHostBtns" hidden>
+                <button class="btn btn-secondary" id="btnBackToLobby">Back to Lobby</button>
+                <button class="btn btn-primary" id="btnPlayAgain">Play Again</button>
+              </div>
+            </div>
+          </div>
+
+          <!-- Player Hand Tray -->
+          <div class="panel hand-tray">
+            <div class="hand-header">
+              <h3>Your Hand <span class="muted" id="handSubtext">(4 Numbers + 2 Operators)</span></h3>
+              <span class="muted" id="handTip">Drag to Equation Builder or click to add</span>
+            </div>
+            <div class="hand-cards" id="playerHand"></div>
+          </div>
+        </div>
+
+        <!-- Right Sidebar: Scoreboard + Log -->
+        <aside class="game-sidebar">
+          <div class="panel">
+            <h3>Scoreboard <span class="muted" id="targetScoreLabel">(First to 15)</span></h3>
+            <div id="scoreboardList" class="scoreboard-list"></div>
+          </div>
+          <div class="panel">
+            <h3>Table Feed</h3>
+            <ul id="activityLog" class="activity-log"></ul>
+          </div>
+        </aside>
+      </div>
+    </section>
+  </main>
+
+  <script src="/static/app.js"></script>
+</body>
+</html>

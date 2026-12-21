@@ -1,0 +1,196 @@
+#!/usr/bin/env python3
+"""End-to-end HTTP integration tests for the NumUp Web UI server."""
+
+import json
+import tempfile
+import threading
+import unittest
+from urllib.error import HTTPError
+from urllib.request import Request, urlopen
+
+from web.server import NumUpHTTPServer, NumUpRequestHandler
+
+
+class TestNumUpWebServer(unittest.TestCase):
+    def setUp(self):
+        self._tmp = tempfile.NamedTemporaryFile(suffix=".db", delete=False)
+        self._tmp.close()
+        self.server = NumUpHTTPServer(
+            ("127.0.0.1", 0), NumUpRequestHandler, db_path=self._tmp.name
+        )
+        self.port = self.server.server_address[1]
+        self.base = f"http://127.0.0.1:{self.port}"
+        self.thread = threading.Thread(target=self.server.serve_forever, daemon=True)
+        self.thread.start()
+
+    def tearDown(self):
+        self.server.shutdown()
+        self.server.server_close()
+
+    def _req(self, path, method="GET", body=None, token=None):
+        headers = {}
+        data = None
+        if body is not None:
+            headers["Content-Type"] = "application/json"
+            data = json.dumps(body).encode("utf-8")
+        if token:
+            headers["Authorization"] = f"Bearer {token}"
+        req = Request(self.base + path, data=data, headers=headers, method=method)
+        with urlopen(req, timeout=5) as resp:
+            return resp.status, json.loads(resp.read().decode("utf-8"))
+
+    def test_static_and_logo_assets_served(self):
+        for path in (
+            "/",
+            "/static/styles.css",
+            "/static/app.js",
+            "/assets/numup_logo.png",
+            "/assets/numup_watermark.png",
+        ):
+            with urlopen(self.base + path, timeout=5) as resp:
+                self.assertEqual(resp.status, 200)
+                self.assertGreater(len(resp.read()), 100)
+
+    def test_full_registration_room_bots_and_round_flow(self):
+        # 1. Register & login
+        st, reg = self._req(
+            "/api/auth/register",
+            "POST",
+            {"username": "scott", "display_name": "Scott", "password": "secret"},
+        )
+        self.assertEqual(st, 201)
+        token = reg["token"]
+        self.assertEqual(reg["user"]["username"], "scott")
+
+        st, login = self._req(
+            "/api/auth/login", "POST", {"username": "scott", "password": "secret"}
+        )
+        self.assertEqual(st, 200)
+        self.assertIn("token", login)
+
+        # Duplicate registration should fail
+        with self.assertRaises(HTTPError) as ctx:
+            self._req(
+                "/api/auth/register",
+                "POST",
+                {"username": "scott", "display_name": "Scott2", "password": "secret"},
+            )
+        self.assertEqual(ctx.exception.code, 400)
+
+        # 2. Create room & add bots of all 3 skill levels
+        st, room = self._req(
+            "/api/rooms",
+            "POST",
+            {
+                "name": "Test Table",
+                "max_players": 4,
+                "table_layout": "NN_OP_N",
+                "round_seconds": 60,
+                "target_score": 15,
+            },
+            token=token,
+        )
+        self.assertEqual(st, 201)
+        rid = room["room_id"]
+
+        for skill in ("novice", "casual", "expert"):
+            st, room = self._req(
+                f"/api/rooms/{rid}/add-bot", "POST", {"skill": skill}, token=token
+            )
+            self.assertEqual(st, 200)
+        self.assertEqual(len(room["players"]), 4)
+
+        # 3. Start game -> SOLVING
+        st, room = self._req(f"/api/rooms/{rid}/start", "POST", {}, token=token)
+        self.assertEqual(st, 200)
+        self.assertEqual(room["phase"], "SOLVING")
+        self.assertIsNotNone(room["target"])
+        self.assertGreater(room["time_left"], 0)
+
+        me = next(p for p in room["players"] if p["player_id"] == room["viewer_id"])
+        self.assertEqual(len(me["hand"]), 6)
+
+        # Find a valid 1-op submission from my hand (prefer '+' or '-' or '*')
+        nums = [c for c in me["hand"] if c["type"] == "N"]
+        ops = [c for c in me["hand"] if c["type"] == "OP"]
+        safe_op = next((o for o in ops if o["value"] != "/"), None)
+        if safe_op:
+            st, room = self._req(
+                f"/api/rooms/{rid}/submit",
+                "POST",
+                {"card_ids": [nums[0]["id"], safe_op["id"], nums[1]["id"]]},
+                token=token,
+            )
+        else:
+            st, room = self._req(
+                f"/api/rooms/{rid}/submit", "POST", {"pass": True}, token=token
+            )
+        self.assertEqual(st, 200)
+        # Since all bots auto-solve, room immediately resolves to CYCLING
+        self.assertEqual(room["phase"], "CYCLING")
+
+        # 4. Optional hand refresh & refill -> REPLACING (bots auto-replace up to human turn)
+        st, room = self._req(
+            f"/api/rooms/{rid}/cycle", "POST", {"discard_card_ids": []}, token=token
+        )
+        self.assertEqual(st, 200)
+        self.assertEqual(room["phase"], "REPLACING")
+        self.assertEqual(room["active_replacer"], room["viewer_id"])
+
+        # 5. Human draws and places replacement(s) -> transitions to Round 2 SOLVING!
+        while room["phase"] == "REPLACING" and room["active_replacer"] == room["viewer_id"]:
+            st, room = self._req(
+                f"/api/rooms/{rid}/draw-replacement",
+                "POST",
+                {"pile_type": "N"},
+                token=token,
+            )
+            self.assertEqual(st, 200)
+            self.assertIsNotNone(room["pending_draw_card"])
+            legal_slot = next(s for s in room["table_slots"] if s["legal_target"])
+            st, room = self._req(
+                f"/api/rooms/{rid}/place-replacement",
+                "POST",
+                {"slot_index": legal_slot["index"]},
+                token=token,
+            )
+            self.assertEqual(st, 200)
+
+        self.assertEqual(room["phase"], "SOLVING")
+        self.assertEqual(room["round_number"], 2)
+
+        # 6. Host abandons the room -> removed from /api/rooms
+        st, ab = self._req(f"/api/rooms/{rid}/abandon", "POST", {}, token=token)
+        self.assertEqual(st, 200)
+        self.assertTrue(ab["abandoned"])
+        self.assertTrue(ab["room_deleted"])
+
+        st, rooms_after = self._req("/api/rooms", "GET", token=token)
+        self.assertEqual(st, 200)
+        self.assertFalse(any(r["room_id"] == rid for r in rooms_after["rooms"]))
+
+    def test_unlimited_timer_room(self):
+        st, reg = self._req(
+            "/api/auth/register",
+            "POST",
+            {"username": "timeless", "display_name": "Timeless", "password": "secret"},
+        )
+        token = reg["token"]
+        st, room = self._req(
+            "/api/rooms",
+            "POST",
+            {"name": "Relaxed Table", "max_players": 2, "round_seconds": 0},
+            token=token,
+        )
+        self.assertEqual(st, 201)
+        rid = room["room_id"]
+        self.assertEqual(room["settings"]["round_seconds"], 0)
+        self._req(f"/api/rooms/{rid}/add-bot", "POST", {"skill": "casual"}, token=token)
+        st, room = self._req(f"/api/rooms/{rid}/start", "POST", {}, token=token)
+        self.assertEqual(st, 200)
+        self.assertEqual(room["phase"], "SOLVING")
+        self.assertIsNone(room["time_left"])
+
+
+if __name__ == "__main__":
+    unittest.main()

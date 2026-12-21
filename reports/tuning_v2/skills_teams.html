@@ -1,0 +1,173 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>NumUp Round 2 Tuning Report — Skills, Div & Teams</title>
+  <link rel="stylesheet" href="styles.css" />
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <a class="brand" href="index.html">
+        <span class="brand-badge">NUMUP v2</span>
+        <span>Round 2 Tuning &amp; 2–6p Balance Report</span>
+      </a>
+      <nav>
+        <a href="index.html" class="">Recommendation</a>
+<a href="layouts_scaling.html" class="">2–6p Scaling</a>
+<a href="hands_replacements.html" class="">Hands & Replacements</a>
+<a href="skills_teams.html" class="active">Skills, Div & Teams</a>
+      </nav>
+    </div>
+  </header>
+
+  <main class="container">
+    
+    <section class="hero">
+      <h1>Mixed-Skill Families, Division Rules &amp; Team Modes</h1>
+      <p>
+        Validating how <strong>NumUp</strong> plays when adults (<code>optimal</code> 2-op) play alongside younger/novice players
+        (<code>casual</code> 1-op), testing division rules, and comparing 2v2 / 2v2v2 / 3v3 team modes.
+      </p>
+    </section>
+
+    <div class="callout good">
+      <strong>Family-Game Gold Standard:</strong> In <code>mixed</code> games (half adults, half kids/novices) on <code>NN_OP_N</code> + <code>4N/2O</code>,
+      game length stays rock-solid at <strong>9.9–10.6 rounds</strong> and adults win <strong>57–63%</strong> of games—rewarding math skill while keeping kids genuinely competitive (<strong>37–43%</strong> win share)!
+    </div>
+
+    <div class="grid-2">
+      <div class="card">
+        <h2>Mixed-Skill Win Share: Adults vs. Kids/Novices</h2>
+        <p class="subtitle">Healthy skill edge (~60/40) across 2p, 4p, and 6p tables</p>
+        <div class="chart-wrap"><canvas id="mixedWinChart"></canvas></div>
+      </div>
+      <div class="card">
+        <h2>Game Length by Skill Profile (2p / 4p / 6p)</h2>
+        <p class="subtitle">Optimal, Casual, and Mixed tables all finish within 9.4–11.3 rounds</p>
+        <div class="chart-wrap"><canvas id="skillRoundsChart"></canvas></div>
+      </div>
+    </div>
+
+    <div class="grid-2">
+      <div class="card">
+        <h2>Refined Team Modes: Avg Rounds (2v2 / 2v2v2 / 3v3)</h2>
+        <p class="subtitle">Scaled shared_sum (tgt=20/30) lands cleanly at 7.6–8.6 rounds with 1.0–1.3 lead changes</p>
+        <div class="chart-wrap"><canvas id="teamRoundsChart"></canvas></div>
+      </div>
+      <div class="card">
+        <h2>Division Rules: Exact vs. Round vs. Floor (4p)</h2>
+        <p class="subtitle">Rounding gives younger/casual players a gentle +4% exact-hit boost</p>
+        <div class="chart-wrap"><canvas id="divChart"></canvas></div>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>Skill Profiles Table (NN_OP_N, 4N/2O, 3/1 &rarr; 15)</h2>
+      <table><thead><tr><th>Configuration</th><th>Rounds</th><th>Exact-Hit %</th><th>|Target| p50 / p95</th><th>Lead Changes</th><th>Avg Dist</th><th>Reshuffles</th><th>Adult Win%</th></tr></thead><tbody><tr><td><strong>optimal (2p)</strong></td><td><span class='pill good'>10.0 &plusmn; 1.9</span></td><td><span class='pill good'>59.8%</span></td><td>42 / 207</td><td>1.00</td><td>7.7</td><td>1.4</td><td>45.7%</td></tr>
+<tr><td><strong>optimal (4p)</strong></td><td><span class='pill good'>9.9 &plusmn; 1.9</span></td><td><span class='pill good'>74.6%</span></td><td>42 / 260</td><td>1.29</td><td>2.6</td><td>4.3</td><td>42.9%</td></tr>
+<tr><td><strong>optimal (6p)</strong></td><td><span class='pill good'>9.4 &plusmn; 2.2</span></td><td><span class='pill warn'>85.7%</span></td><td>41 / 192</td><td>1.34</td><td>0.9</td><td>8.1</td><td>47.1%</td></tr>
+<tr><td><strong>casual (2p)</strong></td><td><span class='pill good'>10.7 &plusmn; 2.4</span></td><td><span class='pill good'>49.2%</span></td><td>47 / 232</td><td>0.83</td><td>4.5</td><td>1.2</td><td>40.0%</td></tr>
+<tr><td><strong>casual (4p)</strong></td><td><span class='pill good'>11.3 &plusmn; 2.6</span></td><td><span class='pill good'>69.8%</span></td><td>40 / 288</td><td>1.83</td><td>3.6</td><td>4.6</td><td>38.6%</td></tr>
+<tr><td><strong>casual (6p)</strong></td><td><span class='pill good'>10.8 &plusmn; 2.2</span></td><td><span class='pill good'>81.5%</span></td><td>42 / 230</td><td>1.89</td><td>1.5</td><td>8.7</td><td>47.1%</td></tr>
+<tr><td><strong>mixed (2p)</strong></td><td><span class='pill good'>9.9 &plusmn; 2.0</span></td><td><span class='pill good'>60.1%</span></td><td>45 / 260</td><td>1.17</td><td>4.7</td><td>1.1</td><td>58.6%</td></tr>
+<tr><td><strong>mixed (4p)</strong></td><td><span class='pill good'>10.0 &plusmn; 2.8</span></td><td><span class='pill good'>71.1%</span></td><td>40 / 196</td><td>1.66</td><td>2.8</td><td>4.1</td><td>62.9%</td></tr>
+<tr><td><strong>mixed (6p)</strong></td><td><span class='pill good'>10.6 &plusmn; 2.2</span></td><td><span class='pill good'>81.4%</span></td><td>43 / 296</td><td>1.34</td><td>2.2</td><td>8.9</td><td>57.1%</td></tr></tbody></table>
+    </div>
+
+    <div class="card">
+      <h2>Division Rules Table (NN_OP_N, 4N/2O, 4p)</h2>
+      <table><thead><tr><th>Configuration</th><th>Rounds</th><th>Exact-Hit %</th><th>|Target| p50 / p95</th><th>Lead Changes</th><th>Avg Dist</th><th>Reshuffles</th></tr></thead><tbody><tr><td><strong>optimal / div=exact</strong></td><td><span class='pill good'>9.9 &plusmn; 1.9</span></td><td><span class='pill good'>74.6%</span></td><td>42 / 260</td><td>1.29</td><td>2.6</td><td>4.3</td></tr>
+<tr><td><strong>optimal / div=round</strong></td><td><span class='pill good'>9.3 &plusmn; 1.7</span></td><td><span class='pill good'>80.4%</span></td><td>35 / 190</td><td>1.46</td><td>1.4</td><td>4.1</td></tr>
+<tr><td><strong>optimal / div=floor</strong></td><td><span class='pill good'>10.0 &plusmn; 2.4</span></td><td><span class='pill good'>76.9%</span></td><td>36 / 190</td><td>1.91</td><td>3.3</td><td>4.4</td></tr>
+<tr><td><strong>casual / div=exact</strong></td><td><span class='pill good'>11.3 &plusmn; 2.6</span></td><td><span class='pill good'>69.8%</span></td><td>40 / 288</td><td>1.83</td><td>3.6</td><td>4.6</td></tr>
+<tr><td><strong>casual / div=round</strong></td><td><span class='pill good'>10.3 &plusmn; 2.5</span></td><td><span class='pill good'>73.8%</span></td><td>36 / 246</td><td>1.23</td><td>3.4</td><td>4.1</td></tr>
+<tr><td><strong>casual / div=floor</strong></td><td><span class='pill good'>10.7 &plusmn; 2.6</span></td><td><span class='pill good'>73.3%</span></td><td>36 / 258</td><td>1.29</td><td>3.8</td><td>4.3</td></tr></tbody></table>
+    </div>
+
+    <div class="card">
+      <h2>Refined Team Modes Table (NN_OP_N, 4N/2O)</h2>
+      <table><thead><tr><th>Configuration</th><th>Rounds</th><th>Exact-Hit %</th><th>|Target| p50 / p95</th><th>Lead Changes</th><th>Avg Dist</th><th>Reshuffles</th></tr></thead><tbody><tr><td><strong>shared_best (2v2, tgt=15)</strong></td><td><span class='pill warn'>7.7 &plusmn; 1.4</span></td><td><span class='pill good'>73.1%</span></td><td>43 / 260</td><td>0.74</td><td>2.5</td><td>3.2</td></tr>
+<tr><td><strong>shared_best (2v2v2, tgt=15)</strong></td><td><span class='pill warn'>7.1 &plusmn; 1.4</span></td><td><span class='pill warn'>86.3%</span></td><td>41 / 245</td><td>0.63</td><td>1.1</td><td>5.5</td></tr>
+<tr><td><strong>shared_best (3v3, tgt=15)</strong></td><td><span class='pill alert'>6.3 &plusmn; 1.4</span></td><td><span class='pill warn'>85.6%</span></td><td>41 / 245</td><td>0.31</td><td>1.1</td><td>4.7</td></tr>
+<tr><td><strong>shared_sum (2v2, tgt=20)</strong></td><td><span class='pill good'>8.2 &plusmn; 2.0</span></td><td><span class='pill good'>72.2%</span></td><td>43 / 296</td><td>1.26</td><td>3.1</td><td>3.4</td></tr>
+<tr><td><strong>shared_sum (2v2v2, tgt=20)</strong></td><td><span class='pill warn'>7.6 &plusmn; 1.8</span></td><td><span class='pill warn'>85.4%</span></td><td>42 / 231</td><td>1.20</td><td>1.1</td><td>6.1</td></tr>
+<tr><td><strong>shared_sum (3v3, tgt=30)</strong></td><td><span class='pill good'>8.6 &plusmn; 2.0</span></td><td><span class='pill warn'>86.7%</span></td><td>39 / 225</td><td>1.00</td><td>0.9</td><td>7.2</td></tr>
+<tr><td><strong>partner_assist (2v2, tgt=15)</strong></td><td><span class='pill alert'>5.2 &plusmn; 0.4</span></td><td><span class='pill alert'>97.8%</span></td><td>46 / 196</td><td>0.00</td><td>0.2</td><td>1.0</td></tr>
+<tr><td><strong>partner_assist (2v2v2, tgt=15)</strong></td><td><span class='pill alert'>5.1 &plusmn; 0.3</span></td><td><span class='pill alert'>99.4%</span></td><td>45 / 182</td><td>0.00</td><td>0.0</td><td>2.9</td></tr>
+<tr><td><strong>partner_assist (3v3, tgt=15)</strong></td><td><span class='pill alert'>5.0 &plusmn; 0.2</span></td><td><span class='pill alert'>99.4%</span></td><td>41 / 150</td><td>0.00</td><td>0.0</td><td>1.7</td></tr></tbody></table>
+    </div>
+    
+    <div class="pager">
+      <a href="hands_replacements.html">&larr; Hands & Replacements</a>
+      <span></span>
+    </div>
+  </main>
+
+  <footer>
+    NumUp Round 2 Tuning Report &bull; 35 simulated games per configuration &bull;
+    <a href="../baseline/index.html" style="color: var(--accent);">View Baseline v1 Report</a>
+  </footer>
+
+  <script>
+    if (window.Chart) {
+      Chart.defaults.color = '#cbd5e1';
+      Chart.defaults.borderColor = '#334155';
+      Chart.defaults.font.family = '-apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif';
+    }
+    
+    new Chart(document.getElementById('mixedWinChart'), {
+      type: 'bar',
+      data: {
+        labels: ['2 Players', '4 Players', '6 Players'],
+        datasets: [
+          { label: 'Adult / Optimal Win %', data: [58.6, 62.9, 57.1], backgroundColor: '#38bdf8', borderRadius: 5 },
+          { label: 'Kid / Casual Win %', data: [41.4, 37.1, 42.9], backgroundColor: '#34d399', borderRadius: 5 }
+        ]
+      },
+      options: { responsive: true, maintainAspectRatio: false, scales: { x: { stacked: true }, y: { stacked: true, max: 100, title: { display: true, text: 'Win Share (%)' } } } }
+    });
+
+    new Chart(document.getElementById('skillRoundsChart'), {
+      type: 'line',
+      data: {
+        labels: ['2 Players', '4 Players', '6 Players'],
+        datasets: [
+          { label: 'Optimal', data: [10.03, 9.89, 9.4], borderColor: '#38bdf8', borderWidth: 3, tension: 0.2 },
+          { label: 'Casual (1-op)', data: [10.69, 11.34, 10.83], borderColor: '#34d399', borderWidth: 3, tension: 0.2 },
+          { label: 'Mixed (Adult+Kid)', data: [9.89, 10, 10.57], borderColor: '#a78bfa', borderWidth: 3, tension: 0.2 }
+        ]
+      },
+      options: { responsive: true, maintainAspectRatio: false, scales: { y: { min: 7, max: 13, title: { display: true, text: 'Avg Rounds' } } } }
+    });
+
+    new Chart(document.getElementById('teamRoundsChart'), {
+      type: 'bar',
+      data: {
+        labels: ['2v2 (4p)', '2v2v2 (6p)', '3v3 (6p)'],
+        datasets: [
+          { label: 'shared_best (tgt=15)', data: [7.66, 7.11, 6.34], backgroundColor: '#38bdf8', borderRadius: 5 },
+          { label: 'shared_sum (tgt=20/30)', data: [8.23, 7.63, 8.57], backgroundColor: '#34d399', borderRadius: 5 },
+          { label: '1-card partner_assist (tgt=15)', data: [5.2, 5.11, 5.03], backgroundColor: '#a78bfa', borderRadius: 5 }
+        ]
+      },
+      options: { responsive: true, maintainAspectRatio: false, scales: { y: { beginAtZero: true, max: 11, title: { display: true, text: 'Avg Rounds' } } } }
+    });
+
+    new Chart(document.getElementById('divChart'), {
+      type: 'bar',
+      data: {
+        labels: ['exact', 'round', 'floor'],
+        datasets: [
+          { label: 'Optimal Exact-Hit %', data: [74.6, 80.4, 76.9], backgroundColor: '#38bdf8', borderRadius: 5 },
+          { label: 'Casual Exact-Hit %', data: [69.8, 73.8, 73.3], backgroundColor: '#34d399', borderRadius: 5 }
+        ]
+      },
+      options: { responsive: true, maintainAspectRatio: false, scales: { y: { min: 60, max: 90, title: { display: true, text: 'Exact-Hit Rounds (%)' } } } }
+    });
+    
+  </script>
+</body>
+</html>

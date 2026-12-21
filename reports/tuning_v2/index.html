@@ -1,0 +1,124 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>NumUp Round 2 Tuning Report — Recommendation</title>
+  <link rel="stylesheet" href="styles.css" />
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <a class="brand" href="index.html">
+        <span class="brand-badge">NUMUP v2</span>
+        <span>Round 2 Tuning &amp; 2–6p Balance Report</span>
+      </a>
+      <nav>
+        <a href="index.html" class="active">Recommendation</a>
+<a href="layouts_scaling.html" class="">2–6p Scaling</a>
+<a href="hands_replacements.html" class="">Hands & Replacements</a>
+<a href="skills_teams.html" class="">Skills, Div & Teams</a>
+      </nav>
+    </div>
+  </header>
+
+  <main class="container">
+    
+    <section class="hero">
+      <h1>Recommended Balanced Ruleset (2–6 Players)</h1>
+      <p>
+        Round 2 tuning tested mid-range table layouts (<code>NN_OP_N</code>, <code>NN_OP_N_OP_N</code>), tighter hands,
+        replacement order on non-saturated tables, human-realistic skill profiles (adults + kids), division rules, and refined team modes.
+      </p>
+    </section>
+
+    <section class="kpi-grid">
+      <div class="kpi-card good">
+        <div class="kpi-label">Standard Table (NN_OP_N)</div>
+        <div class="kpi-value">9.1 – 10.1 Rounds</div>
+        <div class="kpi-sub">Across ALL player counts (2, 3, 4, 5, 6p) with 4N/2O hand &amp; 3/1&rarr;15</div>
+      </div>
+      <div class="kpi-card good">
+        <div class="kpi-label">Mental-Math Ceiling</div>
+        <div class="kpi-value">p50: 40 &bull; p95: 207</div>
+        <div class="kpi-sub">Down from 2,546 on NN_OP_NN — crisp pen-and-paper arithmetic</div>
+      </div>
+      <div class="kpi-card good">
+        <div class="kpi-label">Mixed Adult + Child Balance</div>
+        <div class="kpi-value">57–63% vs 37–43%</div>
+        <div class="kpi-sub">Adults keep a meaningful edge without locking out younger players</div>
+      </div>
+      <div class="kpi-card good">
+        <div class="kpi-label">Best Team Format</div>
+        <div class="kpi-value">7.6 – 8.6 Rounds</div>
+        <div class="kpi-sub">shared_sum with target = 10 &times; team size (20 for 2v2, 30 for 3v3)</div>
+      </div>
+    </section>
+
+    <div class="callout good">
+      <strong>Recommended Production Spec for Physical Playtesting:</strong><br/>
+      &bull; <strong>Table Layout:</strong> <code>NN_OP_N</code> (Standard, 4 cards) &bull; <code>NN_OP_N_OP_N</code> (Advanced BODMAS, 6 cards)<br/>
+      &bull; <strong>Hand Size:</strong> <strong>4 Number cards + 2 Operation cards</strong> (with optional discard of up to 1N + 1O before refill)<br/>
+      &bull; <strong>Deck:</strong> 60 Number cards (6&times; <code>0–9</code>) + 44 Operation cards (<code>14+, 14-, 10*, 6/</code>) — 0 starvations across 2–6p<br/>
+      &bull; <strong>Scoring:</strong> Exact = <strong>3 pts</strong>, Closest = <strong>1 pt</strong> (ties get full points), First to <strong>15 pts</strong><br/>
+      &bull; <strong>Table Replacement:</strong> <strong><code>loser_last</code></strong> (furthest-from-target replaces last for catch-up); 2 replacements for exact, 1 for others (or 1 each at 5–6p to cut reshuffles)<br/>
+      &bull; <strong>Team Play:</strong> <code>shared_sum</code> to <code>10 &times; team_size</code> (20 for 2v2/2v2v2, 30 for 3v3) or <code>shared_best</code> to 20.
+    </div>
+
+    <div class="card">
+      <h2>2–6 Player Pacing Stability: NN_OP_N vs. NN_OP_N_OP_N</h2>
+      <p class="subtitle">Both mid-range layouts stay locked inside the 8–12 round (15–20 min) target band from 2 all the way to 6 players</p>
+      <div class="chart-wrap"><canvas id="heroChart"></canvas></div>
+    </div>
+
+    <section class="page-links">
+      <a class="page-link-card" href="layouts_scaling.html">
+        <h3>1. 2–6 Player Layout Scaling &rarr;</h3>
+        <p>Full 2, 3, 4, 5, and 6-player curves comparing N_OP_N_OP_N, NN_OP_N, and NN_OP_N_OP_N.</p>
+      </a>
+      <a class="page-link-card" href="hands_replacements.html">
+        <h3>2. Tighter Hands &amp; Replacement Order &rarr;</h3>
+        <p>Why 4N/2O beats 3N/2O and 4N/1O, and how loser_last prevents snowballing vs. winner_last.</p>
+      </a>
+      <a class="page-link-card" href="skills_teams.html">
+        <h3>3. Mixed Skills, Division &amp; Team Modes &rarr;</h3>
+        <p>Adult vs. child win rates, division rules (exact/round/floor), and 2v2 / 2v2v2 / 3v3 team balance.</p>
+      </a>
+    </section>
+    
+    <div class="pager">
+      <a href="../baseline/index.html">&larr; Baseline Report (v1)</a>
+      <a href="layouts_scaling.html">2–6p Scaling &rarr;</a>
+    </div>
+  </main>
+
+  <footer>
+    NumUp Round 2 Tuning Report &bull; 35 simulated games per configuration &bull;
+    <a href="../baseline/index.html" style="color: var(--accent);">View Baseline v1 Report</a>
+  </footer>
+
+  <script>
+    if (window.Chart) {
+      Chart.defaults.color = '#cbd5e1';
+      Chart.defaults.borderColor = '#334155';
+      Chart.defaults.font.family = '-apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif';
+    }
+    
+    new Chart(document.getElementById('heroChart'), {
+      type: 'line',
+      data: {
+        labels: ['2p', '3p', '4p', '5p', '6p'],
+        datasets: [
+          { label: 'NN_OP_N (Standard)', data: [10.03, 10.06, 9.89, 9.09, 9.4], borderColor: '#34d399', backgroundColor: '#34d399', borderWidth: 3, tension: 0.2 },
+          { label: 'NN_OP_N_OP_N (Advanced)', data: [8.66, 9.03, 9.66, 9.03, 9.51], borderColor: '#38bdf8', backgroundColor: '#38bdf8', borderWidth: 3, tension: 0.2 },
+          { label: 'Target Min (8)', data: [8, 8, 8, 8, 8], borderColor: '#94a3b8', borderDash: [6, 6], pointRadius: 0 },
+          { label: 'Target Max (12)', data: [12, 12, 12, 12, 12], borderColor: '#94a3b8', borderDash: [6, 6], pointRadius: 0 }
+        ]
+      },
+      options: { responsive: true, maintainAspectRatio: false, scales: { y: { min: 5, max: 14, title: { display: true, text: 'Avg Rounds per Game' } } } }
+    });
+    
+  </script>
+</body>
+</html>

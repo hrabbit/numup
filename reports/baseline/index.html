@@ -1,0 +1,158 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>NumUp Balance Report — Overview</title>
+  <link rel="stylesheet" href="styles.css" />
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <a class="brand" href="index.html">
+        <span class="brand-badge">NUMUP</span>
+        <span>2–6 Player Balance Simulation Report</span>
+      </a>
+      <nav>
+        <a href="index.html" class="active">Overview</a>
+<a href="layouts.html" class="">Table Layouts</a>
+<a href="hands_and_rules.html" class="">Hands & Rules</a>
+<a href="scoring_and_teams.html" class="">Scoring & Teams</a>
+      </nav>
+    </div>
+  </header>
+
+  <main class="container">
+    
+    <section class="hero">
+      <h1>Baseline Simulation Executive Summary</h1>
+      <p>
+        First multi-player Monte Carlo sweep of <strong>NumUp</strong> under the updated simultaneous-play rules
+        (BODMAS/PEMDAS, compound digits, negatives allowed, &ge;1 operator required, optional hand cycling, and interactive table replacement).
+        Target pacing: <strong>15–20 minutes (~8–12 rounds)</strong> across 2 to 6 players.
+      </p>
+    </section>
+
+    <section class="kpi-grid">
+      <div class="kpi-card alert">
+        <div class="kpi-label">Exact-Hit Saturation (5N/3O)</div>
+        <div class="kpi-value">95.7% – 100%</div>
+        <div class="kpi-sub">On N_OP_N &amp; N_OP_N_OP_N; ends games in ~5 rounds with 0 lead changes</div>
+      </div>
+      <div class="kpi-card good">
+        <div class="kpi-label">Best Baseline Pacing</div>
+        <div class="kpi-value">6.8 – 8.1 Rounds</div>
+        <div class="kpi-sub">4N / 2O hand with 3/1 &rarr; 15 (or 2/1 &rarr; 10); up to 1.27 lead changes</div>
+      </div>
+      <div class="kpi-card warn">
+        <div class="kpi-label">NN_OP_NN Mental-Math Spike</div>
+        <div class="kpi-value">p95 |T| = 2,546</div>
+        <div class="kpi-sub">Drops exact rate to 73–88%, but NN &times; NN is too heavy without calculators</div>
+      </div>
+      <div class="kpi-card good">
+        <div class="kpi-label">Deck Sustainability (2–6p)</div>
+        <div class="kpi-value">0 Starvations</div>
+        <div class="kpi-sub">60 Number + 44 Op cards with buried table card recycling across all runs</div>
+      </div>
+    </section>
+
+    <div class="callout warn">
+      <strong>Core Diagnostic:</strong> With <code>5N / 3O</code> hands against single-digit table layouts
+      (median <code>|Target| = 5–9</code>), optimal BODMAS solving hits exact almost every round. Tightening the hand to
+      <code>4N / 2O</code> immediately restores game length and lead changes—and introducing mid-range table layouts
+      (<code>NN_OP_N</code>, <code>NN_OP_N_OP_N</code>) is the cleanest path to the 8–12 round sweet spot without four-digit multiplication.
+    </div>
+
+    <div class="card">
+      <h2>Snapshot: Baseline Sweep Highlights Across Key Dimensions</h2>
+      <p class="subtitle">Average rounds played vs. target window (8–12 rounds) for representative 4-player configurations</p>
+      <div class="chart-wrap">
+        <canvas id="overviewChart"></canvas>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>Recommended Next Tuning Sweep</h2>
+      <ol>
+        <li><strong>Mid-Range Table Layouts:</strong> Add <code>NN_OP_N</code> (e.g., <code>47 + 8 = 55</code>, <code>36 * 7 = 252</code>) and <code>NN_OP_N_OP_N</code> to push median targets into the 20–250 range without <code>NN &times; NN</code> blowups.</li>
+        <li><strong>Tighter Hands:</strong> Sweep <code>3N/2O</code>, <code>4N/2O</code>, and <code>4N/1O</code> against mid-range layouts so <code>loser_last</code> vs. <code>winner_last</code> replacement strategies can meaningfully differentiate.</li>
+        <li><strong>Human / Time-Bounded Solver Profiles:</strong> Compare optimal bots against 1-op / novice bots to mirror real 60–90s family play without calculators.</li>
+        <li><strong>Refined Partner Assist:</strong> Replace full-hand pooling (which caused 99–100% exact hits) with a 1-card teammate borrow/swap mechanic.</li>
+      </ol>
+    </div>
+
+    <section class="page-links">
+      <a class="page-link-card" href="layouts.html">
+        <h3>1. Table Layouts &amp; Target Complexity &rarr;</h3>
+        <p>Compare N_OP_N, N_OP_N_OP_N, and NN_OP_NN across 2, 4, and 6 players on rounds, exact-hit rate, and mental-math target spikes.</p>
+      </a>
+      <a class="page-link-card" href="hands_and_rules.html">
+        <h3>2. Hand Size, Replacements &amp; Division &rarr;</h3>
+        <p>See how tightening hands from 5N/3O to 4N/2O transforms lead changes, plus replacement order/scaling and division rule results.</p>
+      </a>
+      <a class="page-link-card" href="scoring_and_teams.html">
+        <h3>3. Scoring Scaling &amp; Team Modes &rarr;</h3>
+        <p>Evaluate 2/1&rarr;10, 3/1&rarr;12, and 3/1&rarr;15 across 2–6 players, plus 2v2, 2v2v2, and 3v3 team modes.</p>
+      </a>
+    </section>
+    
+    <div class="pager">
+      <span></span>
+      <a href="layouts.html">Table Layouts &rarr;</a>
+    </div>
+  </main>
+
+  <footer>
+    NumUp Baseline Balance Report &bull; Generated from 30 simulated games per configuration (BODMAS Solver + 2–6p Engine)
+  </footer>
+
+  <script>
+    if (window.Chart) {
+      Chart.defaults.color = '#cbd5e1';
+      Chart.defaults.borderColor = '#334155';
+      Chart.defaults.font.family = '-apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif';
+    }
+    
+    new Chart(document.getElementById('overviewChart'), {
+      type: 'bar',
+      data: {
+        labels: [
+          'N_OP_N (5N/3O)',
+          'N_OP_N_OP_N (5N/3O)',
+          'NN_OP_NN (5N/3O)',
+          'N_OP_N_OP_N (4N/2O)',
+          '2/1->10 (4N/2O)',
+          'shared_best (2v2)',
+          'partner_assist (2v2)'
+        ],
+        datasets: [
+          {
+            label: 'Avg Rounds Played (4p)',
+            data: [5.1, 5.2, 6.9, 7.6, 7.6, 6.0, 5.0],
+            backgroundColor: ['#f87171', '#f87171', '#fbbf24', '#34d399', '#34d399', '#38bdf8', '#a78bfa'],
+            borderRadius: 6
+          },
+          {
+            label: 'Target Min (8 rounds)',
+            data: [8, 8, 8, 8, 8, 8, 8],
+            type: 'line',
+            borderColor: '#34d399',
+            borderDash: [6, 6],
+            pointRadius: 0,
+            borderWidth: 2
+          }
+        ]
+      },
+      options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        scales: {
+          y: { beginAtZero: true, max: 12, title: { display: true, text: 'Rounds per Game' } }
+        }
+      }
+    });
+    
+  </script>
+</body>
+</html>

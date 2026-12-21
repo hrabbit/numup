@@ -1,0 +1,133 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>NumUp Balance Report — Hands & Rules</title>
+  <link rel="stylesheet" href="styles.css" />
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <a class="brand" href="index.html">
+        <span class="brand-badge">NUMUP</span>
+        <span>2–6 Player Balance Simulation Report</span>
+      </a>
+      <nav>
+        <a href="index.html" class="">Overview</a>
+<a href="layouts.html" class="">Table Layouts</a>
+<a href="hands_and_rules.html" class="active">Hands & Rules</a>
+<a href="scoring_and_teams.html" class="">Scoring & Teams</a>
+      </nav>
+    </div>
+  </header>
+
+  <main class="container">
+    
+    <section class="hero">
+      <h1>Hand Size Split, Table Replacement &amp; Division Rules</h1>
+      <p>
+        Isolating how hand composition <code>(N, O)</code>, replacement order/scaling (<code>loser_last</code> vs. <code>winner_last</code>,
+        <code>fixed</code> vs. <code>scaled</code>), and division rules (<code>exact</code>, <code>round</code>, <code>floor</code>) impact balance.
+      </p>
+    </section>
+
+    <div class="callout good">
+      <strong>Strongest Lever So Far:</strong> Shrinking the hand from <code>5N/3O</code> to <code>4N/2O</code> increases game length by
+      <strong>+46%</strong> (5.2 &rarr; 7.6 rounds) and raises lead changes from <strong>0.00 &rarr; 0.67</strong> while doubling the win margin variety.
+    </div>
+
+    <div class="grid-2">
+      <div class="card">
+        <h2>Hand Size Impact on Rounds &amp; Lead Changes (4p)</h2>
+        <p class="subtitle">Tighter hands create meaningful choices and longer, more dramatic games</p>
+        <div class="chart-wrap"><canvas id="handChart"></canvas></div>
+      </div>
+      <div class="card">
+        <h2>6p Table Replacement: Reshuffles vs. Scaling</h2>
+        <p class="subtitle">Scaled replacements (1 card at 5–6p) cut deck reshuffles by ~20%</p>
+        <div class="chart-wrap"><canvas id="replChart"></canvas></div>
+      </div>
+    </div>
+
+    <div class="callout warn">
+      <strong>Why Replacement Order &amp; Division Rules Looked Flat Here:</strong> Both experiments were run on the
+      <code>5N/3O</code> + <code>N_OP_N_OP_N</code> baseline where exact-hit rates were already 99.4–100%. Re-running them against
+      tighter hands (<code>4N/2O</code>, <code>3N/2O</code>) and mid-range tables (<code>NN_OP_N</code>) will reveal their true strategic effect.
+    </div>
+
+    <div class="card">
+      <h2>Hand Size Split Metrics (4p, N_OP_N_OP_N)</h2>
+      <table><thead><tr><th>Configuration</th><th>Rounds</th><th>Exact-Hit %</th><th>|Target| p50 / p95</th><th>Lead Changes</th><th>Win Margin</th><th>Reshuffles</th><th>Starvations</th></tr></thead><tbody><tr><td><strong>4N / 2O</strong></td><td><span class='pill good'>7.6 &plusmn; 1.6</span></td><td><span class='pill warn'>91.3%</span></td><td>8 / 47</td><td>0.67</td><td>3.1</td><td>2.9</td><td>0</td></tr>
+<tr><td><strong>4N / 3O</strong></td><td><span class='pill warn'>6.3 &plusmn; 1.2</span></td><td><span class='pill alert'>96.3%</span></td><td>8 / 53</td><td>0.27</td><td>2.5</td><td>2.6</td><td>0</td></tr>
+<tr><td><strong>5N / 2O</strong></td><td><span class='pill alert'>5.9 &plusmn; 0.9</span></td><td><span class='pill alert'>98.3%</span></td><td>8 / 42</td><td>0.30</td><td>2.7</td><td>2.1</td><td>0</td></tr>
+<tr><td><strong>5N / 3O</strong></td><td><span class='pill alert'>5.2 &plusmn; 0.4</span></td><td><span class='pill alert'>99.4%</span></td><td>9 / 45</td><td>0.00</td><td>1.6</td><td>2.4</td><td>0</td></tr></tbody></table>
+    </div>
+
+    <div class="grid-2">
+      <div class="card">
+        <h2>Replacement Order &amp; Scaling (6p)</h2>
+        <table><thead><tr><th>Configuration</th><th>Rounds</th><th>Exact-Hit %</th><th>|Target| p50 / p95</th><th>Lead Changes</th><th>Win Margin</th><th>Reshuffles</th><th>Starvations</th></tr></thead><tbody><tr><td><strong>loser_last / fixed</strong></td><td><span class='pill alert'>5.1 &plusmn; 0.3</span></td><td><span class='pill alert'>100.0%</span></td><td>8 / 48</td><td>0.00</td><td>0.8</td><td>5.2</td><td>0</td></tr>
+<tr><td><strong>loser_last / scaled</strong></td><td><span class='pill alert'>5.1 &plusmn; 0.3</span></td><td><span class='pill alert'>100.0%</span></td><td>7 / 49</td><td>0.00</td><td>0.8</td><td>4.3</td><td>0</td></tr>
+<tr><td><strong>winner_last / fixed</strong></td><td><span class='pill alert'>5.1 &plusmn; 0.3</span></td><td><span class='pill alert'>100.0%</span></td><td>8 / 35</td><td>0.03</td><td>0.5</td><td>5.3</td><td>0</td></tr>
+<tr><td><strong>winner_last / scaled</strong></td><td><span class='pill alert'>5.0 &plusmn; 0.0</span></td><td><span class='pill alert'>100.0%</span></td><td>8 / 37</td><td>0.00</td><td>1.0</td><td>4.1</td><td>0</td></tr></tbody></table>
+      </div>
+      <div class="card">
+        <h2>Division Rules (4p)</h2>
+        <table><thead><tr><th>Configuration</th><th>Rounds</th><th>Exact-Hit %</th><th>|Target| p50 / p95</th><th>Lead Changes</th><th>Win Margin</th><th>Reshuffles</th><th>Starvations</th></tr></thead><tbody><tr><td><strong>exact</strong></td><td><span class='pill alert'>5.2 &plusmn; 0.4</span></td><td><span class='pill alert'>99.4%</span></td><td>9 / 45</td><td>0.00</td><td>1.6</td><td>2.4</td><td>0</td></tr>
+<tr><td><strong>round</strong></td><td><span class='pill alert'>5.2 &plusmn; 0.4</span></td><td><span class='pill alert'>99.4%</span></td><td>8 / 34</td><td>0.03</td><td>1.4</td><td>2.3</td><td>0</td></tr>
+<tr><td><strong>floor</strong></td><td><span class='pill alert'>5.1 &plusmn; 0.3</span></td><td><span class='pill alert'>99.4%</span></td><td>8 / 45</td><td>0.03</td><td>1.3</td><td>2.3</td><td>0</td></tr></tbody></table>
+      </div>
+    </div>
+    
+    <div class="pager">
+      <a href="layouts.html">&larr; Table Layouts</a>
+      <a href="scoring_and_teams.html">Scoring & Teams &rarr;</a>
+    </div>
+  </main>
+
+  <footer>
+    NumUp Baseline Balance Report &bull; Generated from 30 simulated games per configuration (BODMAS Solver + 2–6p Engine)
+  </footer>
+
+  <script>
+    if (window.Chart) {
+      Chart.defaults.color = '#cbd5e1';
+      Chart.defaults.borderColor = '#334155';
+      Chart.defaults.font.family = '-apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif';
+    }
+    
+    new Chart(document.getElementById('handChart'), {
+      type: 'bar',
+      data: {
+        labels: ['4N / 2O', '4N / 3O', '5N / 2O', '5N / 3O'],
+        datasets: [
+          { label: 'Avg Rounds', data: [7.6, 6.3, 5.9, 5.2], backgroundColor: '#38bdf8', borderRadius: 5, yAxisID: 'y' },
+          { label: 'Lead Changes', data: [0.67, 0.27, 0.3, 0.0], type: 'line', borderColor: '#34d399', backgroundColor: '#34d399', tension: 0.25, yAxisID: 'y1' }
+        ]
+      },
+      options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        scales: {
+          y: { beginAtZero: true, max: 10, title: { display: true, text: 'Avg Rounds' } },
+          y1: { beginAtZero: true, max: 1.0, position: 'right', grid: { drawOnChartArea: false }, title: { display: true, text: 'Lead Changes' } }
+        }
+      }
+    });
+
+    new Chart(document.getElementById('replChart'), {
+      type: 'bar',
+      data: {
+        labels: ['loser_last / fixed', 'loser_last / scaled', 'winner_last / fixed', 'winner_last / scaled'],
+        datasets: [
+          { label: 'Avg Deck Reshuffles (6p)', data: [5.2, 4.3, 5.3, 4.1], backgroundColor: ['#a78bfa', '#34d399', '#a78bfa', '#34d399'], borderRadius: 5 }
+        ]
+      },
+      options: { responsive: true, maintainAspectRatio: false, scales: { y: { beginAtZero: true, max: 7, title: { display: true, text: 'Reshuffles per Game' } } } }
+    });
+    
+  </script>
+</body>
+</html>

@@ -1,0 +1,168 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>NumUp Balance Report — Scoring & Teams</title>
+  <link rel="stylesheet" href="styles.css" />
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <a class="brand" href="index.html">
+        <span class="brand-badge">NUMUP</span>
+        <span>2–6 Player Balance Simulation Report</span>
+      </a>
+      <nav>
+        <a href="index.html" class="">Overview</a>
+<a href="layouts.html" class="">Table Layouts</a>
+<a href="hands_and_rules.html" class="">Hands & Rules</a>
+<a href="scoring_and_teams.html" class="active">Scoring & Teams</a>
+      </nav>
+    </div>
+  </header>
+
+  <main class="container">
+    
+    <section class="hero">
+      <h1>Scoring Schemes (2–6 Players) &amp; Team Play Modes</h1>
+      <p>
+        Testing simple tally/token scoring schemes across 2, 4, and 6 players (with <code>4N/2O</code> hands on <code>N_OP_N_OP_N</code>)
+        and evaluating three team-play rulesets across <strong>2v2</strong>, <strong>2v2v2</strong>, and <strong>3v3</strong>.
+      </p>
+    </section>
+
+    <div class="grid-2">
+      <div class="card">
+        <h2>Scoring Schemes: Game Length Across 2–6 Players</h2>
+        <p class="subtitle">2/1&rarr;10 and 3/1&rarr;15 track closely; both compress slightly at 6p as exact-hit probability rises</p>
+        <div class="chart-wrap"><canvas id="scoringRoundsChart"></canvas></div>
+      </div>
+      <div class="card">
+        <h2>Scoring Schemes: Lead Changes Across 2–6 Players</h2>
+        <p class="subtitle">3/1&rarr;15 produces the highest drama at 2p (1.27 lead changes)</p>
+        <div class="chart-wrap"><canvas id="scoringLeadChart"></canvas></div>
+      </div>
+    </div>
+
+    <div class="callout good">
+      <strong>Team Play Takeaway:</strong> <code>shared_best</code> scales cleanly across 2v2, 2v2v2, and 3v3 (5.4–6.0 rounds).
+      <code>shared_sum</code> accelerates too fast in 3v3 (3.3 rounds) unless target score scales with team size, while
+      <code>partner_assist</code> with full-hand pooling makes exact matches trivial (99–100%) and should be refined to a <strong>1-card borrow/swap</strong>.
+    </div>
+
+    <div class="grid-2">
+      <div class="card">
+        <h2>Team Modes: Average Rounds by Format</h2>
+        <p class="subtitle">Comparing 2v2, 2v2v2, and 3v3 (4N/2O hand, 3/1 &rarr; 15)</p>
+        <div class="chart-wrap"><canvas id="teamRoundsChart"></canvas></div>
+      </div>
+      <div class="card">
+        <h2>Team Modes: Exact-Hit Round Rate (%)</h2>
+        <p class="subtitle">Full-hand pooling in partner_assist saturates at 99.3–100%</p>
+        <div class="chart-wrap"><canvas id="teamExactChart"></canvas></div>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>Scoring Schemes Table (4N/2O, N_OP_N_OP_N)</h2>
+      <table><thead><tr><th>Configuration</th><th>Rounds</th><th>Exact-Hit %</th><th>|Target| p50 / p95</th><th>Lead Changes</th><th>Win Margin</th><th>Reshuffles</th><th>Starvations</th></tr></thead><tbody><tr><td><strong>2/1 -> 10 (2p)</strong></td><td><span class='pill good'>7.7 &plusmn; 1.4</span></td><td><span class='pill good'>78.7%</span></td><td>9 / 45</td><td>1.07</td><td>2.5</td><td>0.5</td><td>0</td></tr>
+<tr><td><strong>2/1 -> 10 (4p)</strong></td><td><span class='pill good'>7.6 &plusmn; 1.6</span></td><td><span class='pill warn'>91.2%</span></td><td>8 / 47</td><td>0.67</td><td>2.1</td><td>2.9</td><td>0</td></tr>
+<tr><td><strong>2/1 -> 10 (6p)</strong></td><td><span class='pill warn'>6.8 &plusmn; 1.6</span></td><td><span class='pill alert'>98.0%</span></td><td>7 / 30</td><td>0.50</td><td>2.3</td><td>5.1</td><td>0</td></tr>
+<tr><td><strong>3/1 -> 12 (2p)</strong></td><td><span class='pill warn'>6.6 &plusmn; 1.6</span></td><td><span class='pill good'>78.9%</span></td><td>9 / 45</td><td>1.03</td><td>2.9</td><td>0.4</td><td>0</td></tr>
+<tr><td><strong>3/1 -> 12 (4p)</strong></td><td><span class='pill alert'>5.6 &plusmn; 1.2</span></td><td><span class='pill warn'>91.1%</span></td><td>8 / 47</td><td>0.33</td><td>3.0</td><td>1.7</td><td>0</td></tr>
+<tr><td><strong>3/1 -> 12 (6p)</strong></td><td><span class='pill alert'>5.2 &plusmn; 1.2</span></td><td><span class='pill alert'>98.1%</span></td><td>7 / 32</td><td>0.27</td><td>2.6</td><td>3.4</td><td>0</td></tr>
+<tr><td><strong>3/1 -> 15 (2p)</strong></td><td><span class='pill good'>8.1 &plusmn; 1.6</span></td><td><span class='pill good'>79.3%</span></td><td>9 / 43</td><td>1.27</td><td>3.9</td><td>0.6</td><td>0</td></tr>
+<tr><td><strong>3/1 -> 15 (4p)</strong></td><td><span class='pill good'>7.6 &plusmn; 1.6</span></td><td><span class='pill warn'>91.3%</span></td><td>8 / 47</td><td>0.67</td><td>3.1</td><td>2.9</td><td>0</td></tr>
+<tr><td><strong>3/1 -> 15 (6p)</strong></td><td><span class='pill warn'>6.8 &plusmn; 1.6</span></td><td><span class='pill alert'>98.0%</span></td><td>7 / 30</td><td>0.50</td><td>3.4</td><td>5.1</td><td>0</td></tr></tbody></table>
+    </div>
+
+    <div class="card">
+      <h2>Team Modes Table (4N/2O, N_OP_N_OP_N, 3/1 &rarr; 15)</h2>
+      <table><thead><tr><th>Configuration</th><th>Rounds</th><th>Exact-Hit %</th><th>|Target| p50 / p95</th><th>Lead Changes</th><th>Win Margin</th><th>Reshuffles</th><th>Starvations</th></tr></thead><tbody><tr><td><strong>shared_best (2v2)</strong></td><td><span class='pill warn'>6.0 &plusmn; 1.0</span></td><td><span class='pill warn'>91.1%</span></td><td>8 / 44</td><td>0.30</td><td>3.2</td><td>1.9</td><td>0</td></tr>
+<tr><td><strong>shared_best (2v2v2)</strong></td><td><span class='pill alert'>5.6 &plusmn; 0.7</span></td><td><span class='pill alert'>97.6%</span></td><td>7 / 30</td><td>0.17</td><td>3.2</td><td>3.7</td><td>0</td></tr>
+<tr><td><strong>shared_best (3v3)</strong></td><td><span class='pill alert'>5.4 &plusmn; 0.6</span></td><td><span class='pill alert'>98.1%</span></td><td>7 / 30</td><td>0.10</td><td>2.4</td><td>3.5</td><td>0</td></tr>
+<tr><td><strong>shared_sum (2v2)</strong></td><td><span class='pill alert'>4.7 &plusmn; 1.2</span></td><td><span class='pill warn'>90.7%</span></td><td>7 / 47</td><td>0.27</td><td>4.6</td><td>1.0</td><td>0</td></tr>
+<tr><td><strong>shared_sum (2v2v2)</strong></td><td><span class='pill alert'>4.2 &plusmn; 0.9</span></td><td><span class='pill alert'>97.6%</span></td><td>7 / 27</td><td>0.20</td><td>3.6</td><td>2.5</td><td>0</td></tr>
+<tr><td><strong>shared_sum (3v3)</strong></td><td><span class='pill alert'>3.3 &plusmn; 0.8</span></td><td><span class='pill alert'>97.0%</span></td><td>7 / 27</td><td>0.23</td><td>5.2</td><td>1.3</td><td>0</td></tr>
+<tr><td><strong>partner_assist (2v2)</strong></td><td><span class='pill alert'>5.0 &plusmn; 0.2</span></td><td><span class='pill alert'>100.0%</span></td><td>8 / 47</td><td>0.00</td><td>1.7</td><td>0.8</td><td>0</td></tr>
+<tr><td><strong>partner_assist (2v2v2)</strong></td><td><span class='pill alert'>5.0 &plusmn; 0.2</span></td><td><span class='pill alert'>99.3%</span></td><td>7 / 20</td><td>0.00</td><td>0.7</td><td>2.3</td><td>0</td></tr>
+<tr><td><strong>partner_assist (3v3)</strong></td><td><span class='pill alert'>5.0 &plusmn; 0.2</span></td><td><span class='pill alert'>99.3%</span></td><td>8 / 22</td><td>0.00</td><td>0.3</td><td>1.8</td><td>0</td></tr></tbody></table>
+    </div>
+    
+    <div class="pager">
+      <a href="hands_and_rules.html">&larr; Hands & Rules</a>
+      <span></span>
+    </div>
+  </main>
+
+  <footer>
+    NumUp Baseline Balance Report &bull; Generated from 30 simulated games per configuration (BODMAS Solver + 2–6p Engine)
+  </footer>
+
+  <script>
+    if (window.Chart) {
+      Chart.defaults.color = '#cbd5e1';
+      Chart.defaults.borderColor = '#334155';
+      Chart.defaults.font.family = '-apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif';
+    }
+    
+    const pLabels = ['2 Players', '4 Players', '6 Players'];
+    new Chart(document.getElementById('scoringRoundsChart'), {
+      type: 'line',
+      data: {
+        labels: pLabels,
+        datasets: [
+          { label: '2/1 -> 10', data: [7.7, 7.6, 6.8], borderColor: '#38bdf8', backgroundColor: '#38bdf8', tension: 0.2 },
+          { label: '3/1 -> 12', data: [6.6, 5.6, 5.2], borderColor: '#fbbf24', backgroundColor: '#fbbf24', tension: 0.2 },
+          { label: '3/1 -> 15', data: [8.1, 7.6, 6.8], borderColor: '#34d399', backgroundColor: '#34d399', tension: 0.2 },
+          { label: 'Target Min (8)', data: [8, 8, 8], borderColor: '#94a3b8', borderDash: [6, 6], pointRadius: 0 }
+        ]
+      },
+      options: { responsive: true, maintainAspectRatio: false, scales: { y: { beginAtZero: true, max: 11, title: { display: true, text: 'Avg Rounds' } } } }
+    });
+
+    new Chart(document.getElementById('scoringLeadChart'), {
+      type: 'bar',
+      data: {
+        labels: pLabels,
+        datasets: [
+          { label: '2/1 -> 10', data: [1.07, 0.67, 0.5], backgroundColor: '#38bdf8', borderRadius: 5 },
+          { label: '3/1 -> 12', data: [1.03, 0.33, 0.27], backgroundColor: '#fbbf24', borderRadius: 5 },
+          { label: '3/1 -> 15', data: [1.27, 0.67, 0.5], backgroundColor: '#34d399', borderRadius: 5 }
+        ]
+      },
+      options: { responsive: true, maintainAspectRatio: false, scales: { y: { beginAtZero: true, max: 1.5, title: { display: true, text: 'Avg Lead Changes / Game' } } } }
+    });
+
+    const tLabels = ['2v2 (4p)', '2v2v2 (6p)', '3v3 (6p)'];
+    new Chart(document.getElementById('teamRoundsChart'), {
+      type: 'bar',
+      data: {
+        labels: tLabels,
+        datasets: [
+          { label: 'shared_best', data: [6.0, 5.6, 5.4], backgroundColor: '#34d399', borderRadius: 5 },
+          { label: 'shared_sum', data: [4.7, 4.2, 3.3], backgroundColor: '#fbbf24', borderRadius: 5 },
+          { label: 'partner_assist', data: [5.0, 5.0, 5.0], backgroundColor: '#a78bfa', borderRadius: 5 }
+        ]
+      },
+      options: { responsive: true, maintainAspectRatio: false, scales: { y: { beginAtZero: true, max: 8, title: { display: true, text: 'Avg Rounds' } } } }
+    });
+
+    new Chart(document.getElementById('teamExactChart'), {
+      type: 'bar',
+      data: {
+        labels: tLabels,
+        datasets: [
+          { label: 'shared_best', data: [91.1, 97.6, 98.1], backgroundColor: '#34d399', borderRadius: 5 },
+          { label: 'shared_sum', data: [90.7, 97.6, 97.0], backgroundColor: '#fbbf24', borderRadius: 5 },
+          { label: 'partner_assist', data: [100.0, 99.3, 99.3], backgroundColor: '#a78bfa', borderRadius: 5 }
+        ]
+      },
+      options: { responsive: true, maintainAspectRatio: false, scales: { y: { min: 80, max: 102, title: { display: true, text: 'Exact-Hit Rounds (%)' } } } }
+    });
+    
+  </script>
+</body>
+</html>
