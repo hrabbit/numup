@@ -187,6 +187,7 @@ class BODMASSolver:
         numbers: Sequence[int],
         operations: Sequence[str],
         target: int,
+        require_full_hand: bool = False,
     ) -> Optional[Solution]:
         """Find the best equation using at least 1 operation card from the hand.
 
@@ -194,6 +195,8 @@ class BODMASSolver:
             numbers: Digit cards (0-9) in the player's hand.
             operations: Operation cards ('+', '-', '*', '/') in the player's hand.
             target: Integer target value from the table.
+            require_full_hand: If True, only consider equations that use every card
+                in both numbers and operations.
 
         Returns:
             Best Solution (minimum distance to target), or None if no valid equation exists.
@@ -201,16 +204,23 @@ class BODMASSolver:
         if len(numbers) < 2 or len(operations) < 1:
             return None
 
+        total_hand_cards = len(numbers) + len(operations)
         digit_counts = Counter(numbers)
         op_counts = Counter(operations)
         max_k_ops = min(self.max_ops, len(operations), len(numbers) - 1)
+        if require_full_hand:
+            if len(operations) > max_k_ops:
+                return None
+            op_range = [len(operations)]
+        else:
+            op_range = list(range(1, max_k_ops + 1))
 
         best: Optional[Solution] = None
 
-        # Precompute unique operator sequences for each op count 1..max_k_ops
+        # Precompute unique operator sequences for each op count in op_range
         ops_by_len: Dict[int, List[Tuple[str, ...]]] = {
             k: _unique_op_sequences(dict(op_counts), k)
-            for k in range(1, max_k_ops + 1)
+            for k in op_range
         }
 
         def search_operands(
@@ -224,6 +234,8 @@ class BODMASSolver:
             nonlocal best
             remaining_needed = target_num_operands - len(operands)
             if remaining_needed == 0:
+                if require_full_hand and len(used_digits) != len(numbers):
+                    return False
                 op_seqs = ops_by_len[target_num_operands - 1]
                 for op_seq in op_seqs:
                     val = evaluate_bodmas(operands, op_seq, self.division_rule)
@@ -256,6 +268,10 @@ class BODMASSolver:
             if max_len_here < 1:
                 return False
 
+            # Prune impossible branches when requiring all digits to be consumed
+            if require_full_hand and remaining_needed * self.max_digits_per_operand < total_rem:
+                return False
+
             candidates = _unique_numbers_from_counts(digit_counts, max_len_here)
             for num_val, d_tuple in candidates:
                 for d in d_tuple:
@@ -281,7 +297,7 @@ class BODMASSolver:
             return False
 
         # Search 1-op expressions first, then 2-op, etc. (faster exact hits!)
-        for k_ops in range(1, max_k_ops + 1):
+        for k_ops in op_range:
             if not ops_by_len[k_ops]:
                 continue
             if search_operands([], [], k_ops + 1):

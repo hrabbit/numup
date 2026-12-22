@@ -243,6 +243,38 @@ class TestNumUpWebServer(unittest.TestCase):
         st, me = self._req("/api/me", "GET", token=token)
         self.assertEqual(me["user"]["games_played"], 1)
 
+    def test_full_hand_all_in_scoring_and_zero_floor(self):
+        from web.room_manager import CardItem, GameRoom, RoomPlayer
+
+        p1 = RoomPlayer(player_id="u_1", user_id=1, name="Alice")
+        p2 = RoomPlayer(player_id="u_2", user_id=2, name="Bob")
+        room = GameRoom(room_id="ALLIN1", name="All-In Test", host=p1, max_players=2, target_score=15)
+        room.players.append(p2)
+        room.start_game()
+        room.target = 20
+
+        # Case 1: p1 hits Exact using all 6 cards -> +3 Exact + 1 All-In = 4 pts
+        # p2 also uses all 6 cards but misses (1+2+3+4 = 10, off by 10) -> -1 floored at 0
+        p1.hand = [
+            CardItem("n1", "N", 1), CardItem("n2", "N", 0),
+            CardItem("n3", "N", 5), CardItem("n4", "N", 5),
+            CardItem("o1", "OP", "+"), CardItem("o2", "OP", "+"),
+        ]
+        p2.hand = [
+            CardItem("n5", "N", 1), CardItem("n6", "N", 2),
+            CardItem("n7", "N", 3), CardItem("n8", "N", 4),
+            CardItem("o3", "OP", "+"), CardItem("o4", "OP", "+"),
+        ]
+        p1.score = 0
+        p2.score = 0
+        room.submit_human_equation("u_1", ["n1", "n2", "o1", "n3", "o2", "n4"])  # 10 + 5 + 5 = 20
+        room.submit_human_equation("u_2", ["n5", "n6", "o3", "n7", "o4", "n8"])  # 12 + 3 + 4 = 19
+
+        self.assertEqual(p1.score, 4)
+        self.assertEqual(p1.full_hand_delta, 1)
+        self.assertEqual(p2.score, 0)  # Floored at 0 (not -1)
+        self.assertEqual(p2.full_hand_delta, -1)
+
 
 if __name__ == "__main__":
     unittest.main()

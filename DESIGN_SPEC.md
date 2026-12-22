@@ -28,7 +28,8 @@
    - **Order of operations**: Strictly **BODMAS / PEMDAS**.
    - **Negative numbers**: Fully allowed both as table targets and as player results.
 3. **Scoring**:
-   - Exact matches earn a bonus score; otherwise, the closest player(s) earn points.
+   - Exact matches earn a bonus score (**3 pts**); otherwise, the closest player(s) earn **1 pt**.
+   - **Full-Hand ("All-In") Risk & Bonus**: Using every card in hand (`4N + 2O`) awards **+1 bonus point** if the player wins the round (Exact or Closest), or incurs a **−1 point penalty** (floored at `0`) if they do not win the round.
    - **Ties**: All tied players (exact or closest) receive the full points for that tier.
 4. **Optional Hand Cycling & Replenishment**:
    - Players discard the cards used in their submitted equation.

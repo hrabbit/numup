@@ -51,6 +51,9 @@ All players play **at the same time** to build an equation from the cards in the
 All players reveal their equations simultaneously and verify the math:
 - **Exact Match**: **3 points** *(Every player who hits the Target exactly gets 3 points!)*
 - **Closest (if nobody hits Exact)**: **1 point** *(Every player tied for Closest gets 1 point!)*
+- **Full-Hand ("All-In") Bonus & Risk**: If you use **every card in your hand** (all 4 Numbers and both Operations):
+  - **Win the round** (Exact or Closest): earn **+1 bonus point** *(Exact + Full Hand = **4 pts**; Closest + Full Hand = **2 pts**)*.
+  - **Miss the round** (not Exact / not Closest): lose **1 point** *(scores floor at **0**—never negative)*.
 
 **Winning the Game**: If any player reaches **15 or more points**, the game ends immediately and the player with the highest score wins! *(If tied for highest score, play one sudden-death tiebreaker round.)*
 
@@ -103,6 +106,6 @@ Once all players finish replacing cards, the new visible Table Equation sets the
 ## 7. Quick-Reference Card
 - **Hand Size**: Always **4 Numbers + 2 Operations**
 - **Valid Equation**: **≥ 1 Operation** • **BODMAS / PEMDAS** • **Negatives OK** • **No Calculators**
-- **Scoring**: **Exact = 3 pts** • **Closest = 1 pt** • **Ties = Full Points** • **First to 15 wins**
+- **Scoring**: **Exact = 3 pts** • **Closest = 1 pt** • **Full Hand = +1 if win / −1 if miss (min 0)** • **Ties = Full Points** • **First to 15 wins**
 - **Hand Refresh**: Discard used cards + optional **1N / 1O**, then refill to **4N / 2O**
 - **Table Replace**: **Winners first (2 cards if Exact), furthest last (1 card)** — draw face up, check hand, cover same type

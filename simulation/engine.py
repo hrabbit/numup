@@ -64,6 +64,9 @@ class GameConfig:
     exact_points: int = 3
     closest_points: int = 1
     second_closest_points: int = 0
+    full_hand_bonus: int = 0       # Extra points when winning round using entire hand
+    full_hand_penalty: int = 0     # Points lost (floored at 0) when using entire hand & NOT winning
+    full_hand_risk_dist: int = 2   # Max distance at which a bot gambles on a non-exact full-hand play
     target_score: int = 15
     max_rounds: int = 40
 
@@ -247,6 +250,9 @@ class GameResult:
     deck_starvations: int
     leader_changes: int
     hit_max_rounds: bool
+    full_hand_attempts: int = 0
+    full_hand_bonuses: int = 0
+    full_hand_penalties: int = 0
 
 
 class GameEngine:
@@ -427,6 +433,9 @@ class GameEngine:
         best_distances: List[int] = []
         leader_changes = 0
         prev_leader: Optional[int] = None
+        full_hand_attempts = 0
+        full_hand_bonuses = 0
+        full_hand_penalties = 0
 
         rounds_played = 0
         hit_max_rounds = False
@@ -482,6 +491,20 @@ class GameEngine:
                 for p in players:
                     p_solver = self._solver_for_player(p.player_id)
                     sol = p_solver.solve(p.numbers, p.ops, target)
+                    # If full-hand bonus is enabled, check whether player can/should go All-In
+                    if cfg.full_hand_bonus > 0 and p_solver.max_ops >= len(p.ops):
+                        fh_sol = p_solver.solve(
+                            p.numbers, p.ops, target, require_full_hand=True
+                        )
+                        if fh_sol is not None:
+                            # Always take a risk-free Exact full-hand; or gamble if close enough
+                            if fh_sol.exact:
+                                sol = fh_sol
+                            elif (
+                                (sol is None or (not sol.exact and fh_sol.distance <= sol.distance))
+                                and fh_sol.distance <= cfg.full_hand_risk_dist
+                            ):
+                                sol = fh_sol
                     round_solutions[p.player_id] = sol
                     total_turns += 1
                     if sol is None:
@@ -518,6 +541,7 @@ class GameEngine:
 
             valid_dists = sorted(set(d for d in entity_dists.values() if d < 10**9))
             round_had_exact = False
+            round_winners = set()
 
             if valid_dists:
                 best_d = valid_dists[0]
@@ -529,6 +553,7 @@ class GameEngine:
                     for eid, d in entity_dists.items():
                         if d == 0:
                             total_exact_hits += 1
+                            round_winners.add(eid)
                             score_key = (
                                 players[eid].team_id
                                 if cfg.team_mode == "shared_sum"
@@ -543,6 +568,7 @@ class GameEngine:
                             else eid
                         )
                         if d == best_d:
+                            round_winners.add(eid)
                             entity_scores[score_key] += cfg.closest_points
                         elif (
                             cfg.second_closest_points > 0
@@ -550,6 +576,21 @@ class GameEngine:
                             and d == valid_dists[1]
                         ):
                             entity_scores[score_key] += cfg.second_closest_points
+
+            # Apply Full-Hand ("All-In") bonus / penalty (floored at 0)
+            if (cfg.full_hand_bonus > 0 or cfg.full_hand_penalty > 0) and cfg.team_mode is None:
+                for p in players:
+                    sol = round_solutions[p.player_id]
+                    if sol is not None and sol.total_cards_used == (len(p.numbers) + len(p.ops)):
+                        full_hand_attempts += 1
+                        if p.player_id in round_winners:
+                            entity_scores[p.player_id] += cfg.full_hand_bonus
+                            full_hand_bonuses += 1
+                        else:
+                            entity_scores[p.player_id] = max(
+                                0, entity_scores[p.player_id] - cfg.full_hand_penalty
+                            )
+                            full_hand_penalties += 1
 
             # Track leader changes
             max_score = max(entity_scores.values())
@@ -664,4 +705,7 @@ class GameEngine:
             deck_starvations=num_deck.starvations + op_deck.starvations,
             leader_changes=leader_changes,
             hit_max_rounds=hit_max_rounds,
+            full_hand_attempts=full_hand_attempts,
+            full_hand_bonuses=full_hand_bonuses,
+            full_hand_penalties=full_hand_penalties,
         )

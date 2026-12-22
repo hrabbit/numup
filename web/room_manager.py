@@ -51,6 +51,8 @@ class RoomPlayer:
     submission_value: Optional[int] = None
     submission_distance: Optional[int] = None
     last_round_points: int = 0
+    used_full_hand: bool = False
+    full_hand_delta: int = 0
     cycled_ready: bool = False
 
 
@@ -351,6 +353,8 @@ class GameRoom:
             p.submission_value = None
             p.submission_distance = None
             p.last_round_points = 0
+            p.used_full_hand = False
+            p.full_hand_delta = 0
             p.cycled_ready = False
         # Bots compute their solutions immediately (kept hidden until round resolves)
         for p in self.players:
@@ -415,6 +419,7 @@ class GameRoom:
         valid_dists = sorted(
             set(p.submission_distance for p in self.players if p.submission_distance is not None)
         )
+        round_winners = set()
         if valid_dists:
             best_d = valid_dists[0]
             if best_d == 0:
@@ -422,17 +427,34 @@ class GameRoom:
                     if p.submission_distance == 0:
                         p.score += 3
                         p.last_round_points = 3
-                winners_str = ", ".join(p.name for p in self.players if p.last_round_points == 3)
+                        round_winners.add(p.player_id)
+                winners_str = ", ".join(p.name for p in self.players if p.player_id in round_winners)
                 self._log(f"Exact match (+3 pts): {winners_str}!")
             else:
                 for p in self.players:
                     if p.submission_distance == best_d:
                         p.score += 1
                         p.last_round_points = 1
-                winners_str = ", ".join(p.name for p in self.players if p.last_round_points == 1)
+                        round_winners.add(p.player_id)
+                winners_str = ", ".join(p.name for p in self.players if p.player_id in round_winners)
                 self._log(f"Closest (+1 pt, off by {best_d}): {winners_str}!")
         else:
             self._log("No valid equations this round.")
+
+        # Full-Hand ("All-In") Bonus (+1 if won round) / Penalty (-1 floored at 0 if missed)
+        for p in self.players:
+            if p.hand and len(p.submission_cards) == len(p.hand) and p.submission_value is not None:
+                p.used_full_hand = True
+                if p.player_id in round_winners:
+                    p.score += 1
+                    p.last_round_points += 1
+                    p.full_hand_delta = 1
+                    self._log(f"{p.name} used their full hand and won (+1 All-In bonus)!")
+                else:
+                    p.score = max(0, p.score - 1)
+                    p.last_round_points -= 1
+                    p.full_hand_delta = -1
+                    self._log(f"{p.name} went All-In with a full hand and missed (−1 pt)!")
 
         # Check win condition
         max_sc = max(p.score for p in self.players)
@@ -788,6 +810,8 @@ class GameRoom:
                     "submitted": p.submitted,
                     "cycled_ready": p.cycled_ready,
                     "last_round_points": p.last_round_points,
+                    "used_full_hand": p.used_full_hand,
+                    "full_hand_delta": p.full_hand_delta,
                     "equation": p.submission_equation if (reveal_equations or is_self) else None,
                     "value": p.submission_value if (reveal_equations or is_self) else None,
                     "distance": p.submission_distance if (reveal_equations or is_self) else None,

@@ -17,7 +17,7 @@ In **NumUp**, all players play simultaneously against a shared **Table Equation*
 
 - **Fixed Hand**: Every player holds **4 Number cards (`0–9`)** and **2 Operation cards (`+`, `−`, `×`, `÷`)**.
 - **Simultaneous Solve**: Build an equation from your hand (adjacent digits form compound numbers like `4` + `7` → `47`; at least 1 operator required; negative numbers allowed) to match—or come closest to—the Table's **Target** before the optional shared timer runs out.
-- **Simple Tally Scoring**: **Exact Match = 3 pts**, **Closest = 1 pt** (all tied players earn full points). First to **15 points** wins (~9–10 rounds, 15–20 minutes across 2 to 6 players).
+- **Simple Tally Scoring + All-In Risk**: **Exact Match = 3 pts**, **Closest = 1 pt** (all tied players earn full points). Using your **entire hand** (all 6 cards) adds a push-your-luck twist: **+1 bonus pt** if you win the round, or **−1 pt** (floored at 0) if you miss! First to **15 points** wins (~9–10 rounds, 15–20 minutes across 2 to 6 players).
 - **Hand Refresh & Catch-Up Table Mutation**: After scoring, optionally discard up to **1 unused Number** and **1 unused Operator** before refilling to `4N / 2O`. Players then draw and cover cards on the table—**furthest-from-target goes last** so trailing players get the final say on the next round's Target!
 
 Read the full rules in **[RULEBOOK.md](RULEBOOK.md)** (or print the 2-page PDF-ready **[reports/rulebook.html](reports/rulebook.html)**).

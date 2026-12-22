@@ -316,6 +316,20 @@ input:focus, select:focus {
   color: #cbd5e1;
 }
 
+.pill-bonus {
+  background: rgba(52, 211, 153, 0.16);
+  border-color: rgba(52, 211, 153, 0.5);
+  color: var(--green);
+  font-weight: 700;
+}
+
+.pill-penalty {
+  background: rgba(248, 113, 113, 0.16);
+  border-color: rgba(248, 113, 113, 0.5);
+  color: #fca5a5;
+  font-weight: 700;
+}
+
 .seats-grid {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(230px, 1fr));

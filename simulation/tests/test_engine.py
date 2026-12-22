@@ -173,6 +173,24 @@ class TestGameEngine(unittest.TestCase):
                 self.assertEqual(len(res.final_scores), p_count // t_size)
                 self.assertGreaterEqual(res.rounds_played, 1)
 
+    def test_full_hand_bonus_and_penalty_floored_at_zero(self):
+        cfg = GameConfig(
+            player_count=4,
+            table_layout="NN_OP_N",
+            hand_numbers=4,
+            hand_ops=2,
+            full_hand_bonus=1,
+            full_hand_penalty=1,
+            target_score=15,
+        )
+        res = GameEngine(cfg, seed=123).play_game()
+        self.assertGreaterEqual(res.full_hand_attempts, 1)
+        self.assertEqual(
+            res.full_hand_attempts, res.full_hand_bonuses + res.full_hand_penalties
+        )
+        for sc in res.final_scores.values():
+            self.assertGreaterEqual(sc, 0)
+
 
 if __name__ == "__main__":
     unittest.main()

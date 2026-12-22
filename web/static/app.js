@@ -660,9 +660,12 @@
     }
 
     const prev = evaluatePreview(stagedCards, state.room.settings.division_rule);
-    $('livePreviewText').textContent = prev.expr;
+    const isAllIn = myHand.length > 0 && stagedCards.length === myHand.length && (prev.cls === 'exact' || prev.cls === 'valid');
+    $('livePreviewText').textContent = isAllIn
+      ? `${prev.expr}  •  ALL-IN FULL HAND (+1 if win / −1 if miss)`
+      : prev.expr;
     $('playerTotalValue').textContent = prev.value;
-    $('playerTotalDelta').textContent = prev.delta;
+    $('playerTotalDelta').textContent = isAllIn ? `${prev.delta} • ALL-IN!` : prev.delta;
     $('playerTotalBox').className = 'player-total-hero' + (prev.cls ? ` ${prev.cls}` : '');
 
     $('btnClearEq').disabled = alreadySubmitted || !stagedCards.length;
@@ -729,12 +732,26 @@
     const sorted = [...room.players].sort((a, b) => (a.distance ?? 999999) - (b.distance ?? 999999));
     for (const p of sorted) {
       const row = document.createElement('div');
-      row.className = 'result-row' + (p.last_round_points === 3 ? ' exact' : p.last_round_points === 1 ? ' closest' : '');
-      const badge = p.last_round_points > 0 ? `<span class="pill">+${p.last_round_points} pts</span>` : '';
+      const isExact = p.distance === 0;
+      const isClosest = !isExact && p.last_round_points > 0;
+      row.className = 'result-row' + (isExact ? ' exact' : isClosest ? ' closest' : '');
+      let badge = '';
+      if (p.last_round_points > 0) {
+        badge = `<span class="pill">+${p.last_round_points} pts</span>`;
+      } else if (p.last_round_points < 0) {
+        badge = `<span class="pill pill-penalty">${p.last_round_points} pt</span>`;
+      }
+      const allInBadge = p.full_hand_delta === 1
+        ? '<span class="pill pill-bonus">ALL-IN +1</span>'
+        : p.full_hand_delta === -1
+          ? '<span class="pill pill-penalty">ALL-IN −1</span>'
+          : '';
       const distTxt = p.distance === 0 ? 'EXACT!' : (p.distance !== null ? `off by ${p.distance}` : 'no answer');
       row.innerHTML = `
         <div><strong>${p.name}</strong> <span class="muted">(${distTxt})</span></div>
-        <div><code>${p.equation || 'Passed'}</code> ${badge}</div>
+        <div style="display:flex; align-items:center; gap:0.35rem; flex-wrap:wrap; justify-content:flex-end;">
+          <code>${p.equation || 'Passed'}</code> ${allInBadge} ${badge}
+        </div>
       `;
       container.appendChild(row);
     }
