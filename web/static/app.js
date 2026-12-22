@@ -225,10 +225,21 @@
     }
   };
 
+  async function refreshUserProfile() {
+    if (!state.token) return;
+    try {
+      const data = await api('/api/me');
+      state.user = data.user;
+      if (state.user) {
+        $('userPill').textContent = `${state.user.display_name} (${state.user.games_won}W / ${state.user.games_played}G)`;
+      }
+    } catch (_) {}
+  }
+
   // ---- Hub Flow ----
   async function enterHub() {
     showView('viewHub');
-    await refreshRooms();
+    await Promise.all([refreshUserProfile(), refreshRooms()]);
   }
 
   async function refreshRooms() {
@@ -343,12 +354,17 @@
   }
 
   function applyRoomState(room) {
+    const prevPhase = state.room?.phase;
     state.room = room;
     const roundKey = `${room.phase}_${room.round_number}`;
     if (roundKey !== state.lastRoundKey) {
       state.lastRoundKey = roundKey;
       state.equationCardIds = [];
       state.cycleDiscardIds.clear();
+    }
+
+    if (room.phase === 'GAME_OVER' && prevPhase !== 'GAME_OVER') {
+      refreshUserProfile();
     }
 
     if (room.phase === 'LOBBY') {
@@ -429,7 +445,7 @@
     } catch (err) { showToast(err.message, true); }
   };
 
-  // ---- Countdown Clock ----
+  // ---- Countdown Clock (SOLVING + 15s REPLACING timer) ----
   function syncClock(room) {
     clearInterval(state.clockInterval);
     const box = $('hudClockBox');
@@ -439,7 +455,8 @@
       lbl.textContent = '∞';
       return;
     }
-    if (room.phase !== 'SOLVING' || room.time_left === null) {
+    const isTimedPhase = (room.phase === 'SOLVING' || room.phase === 'REPLACING');
+    if (!isTimedPhase || room.time_left === null) {
       box.className = 'hud-item hud-clock';
       lbl.textContent = '--';
       return;
@@ -447,11 +464,14 @@
     state.clockAnchorMs = performance.now();
     state.clockAnchorLeft = room.time_left;
 
+    const warnAt = room.phase === 'REPLACING' ? 8 : 15;
+    const dangerAt = room.phase === 'REPLACING' ? 5 : 8;
+
     const update = () => {
       const elapsed = (performance.now() - state.clockAnchorMs) / 1000;
       const rem = Math.max(0, state.clockAnchorLeft - elapsed);
       lbl.textContent = `${Math.ceil(rem)}s`;
-      box.className = 'hud-item hud-clock' + (rem <= 8 ? ' danger' : rem <= 15 ? ' warn' : '');
+      box.className = 'hud-item hud-clock' + (rem <= dangerAt ? ' danger' : rem <= warnAt ? ' warn' : '');
     };
     update();
     state.clockInterval = setInterval(update, 250);
@@ -530,7 +550,7 @@
     } else if (room.phase === 'REPLACING') {
       const activeP = room.players.find((p) => p.player_id === room.active_replacer);
       $('replaceStatusText').textContent = isMyReplace
-        ? `Your turn! (${room.active_replacements_left} replacement${room.active_replacements_left > 1 ? 's' : ''} left)`
+        ? `Your turn! (${room.active_replacements_left} replacement${room.active_replacements_left > 1 ? 's' : ''} left — 15s timer, auto-places if time runs out)`
         : `Waiting for ${activeP ? activeP.name : 'player'} to replace a table card…`;
       $('myReplaceControls').hidden = !isMyReplace;
 
@@ -552,9 +572,14 @@
       }
     } else if (room.phase === 'GAME_OVER') {
       const winners = room.players.filter((p) => room.winner_ids.includes(p.player_id));
+      const isHost = room.host_id === room.viewer_id;
       $('winnerBanner').textContent = `Winner: ${winners.map((w) => w.name).join(' & ')}!`;
+      $('gameOverSubtext').textContent = isHost
+        ? 'Start another game with the same table, return to the lobby, or quit to the foyer.'
+        : 'Waiting for the host to start a rematch—or quit back to the foyer anytime.';
       renderRoundResults($('finalResultsList'), room);
-      $('gameOverHostBtns').hidden = room.host_id !== room.viewer_id;
+      $('btnPlayAgain').hidden = !isHost;
+      $('btnBackToLobby').hidden = !isHost;
     }
 
     // 3. Player Hand Tray
@@ -842,6 +867,11 @@
       const updated = await api(`/api/rooms/${state.roomId}/start`, 'POST');
       applyRoomState(updated);
     } catch (err) { showToast(err.message, true); }
+  };
+
+  $('btnQuitToFoyer').onclick = () => {
+    disconnectRoom();
+    enterHub();
   };
 
   // ---- Boot ----

@@ -161,8 +161,11 @@ class GameRoom:
 
         # Replacement phase state: list of (player_id, replacements_remaining)
         self.replacement_queue: List[Tuple[str, int]] = []
+        self.replacement_deadline: Optional[float] = None
+        self.replacement_seconds: int = 15
         self.pending_draw_card: Optional[CardItem] = None
         self.winner_ids: List[str] = []
+        self.stats_recorded: bool = False
         self.activity_log: List[str] = [f"{host.name} created the room."]
 
         self.abandoned: bool = False
@@ -323,6 +326,8 @@ class GameRoom:
         self.num_deck, self.op_deck = self._make_card_deck()
         self.round_number = 0
         self.winner_ids = []
+        self.stats_recorded = False
+        self.replacement_deadline = None
         for p in self.players:
             p.score = 0
             p.hand = []
@@ -433,10 +438,12 @@ class GameRoom:
         max_sc = max(p.score for p in self.players)
         if max_sc >= self.target_score:
             self.phase = "GAME_OVER"
+            self.replacement_deadline = None
             self.winner_ids = [p.player_id for p in self.players if p.score == max_sc]
             w_names = ", ".join(p.name for p in self.players if p.player_id in self.winner_ids)
             self._log(f"Game Over! Winner: {w_names} ({max_sc} pts)!")
-            if user_store:
+            if user_store and not self.stats_recorded:
+                self.stats_recorded = True
                 for p in self.players:
                     if p.user_id is not None:
                         user_store.record_game_result(p.user_id, p.player_id in self.winner_ids)
@@ -547,7 +554,9 @@ class GameRoom:
             pid, rem = self.replacement_queue[0]
             p = self.get_player(pid)
             if not p or not p.is_bot:
-                return  # Wait for human player
+                # Human player's turn -> start fresh 15-second replacement timer
+                self.replacement_deadline = time.time() + self.replacement_seconds
+                return
 
             self._bot_do_one_replacement(p)
             if rem > 1:
@@ -556,6 +565,7 @@ class GameRoom:
                 self.replacement_queue.pop(0)
 
         # All replacements done -> start next round!
+        self.replacement_deadline = None
         new_t = self._table_eval()
         if new_t is None:
             new_t = self._init_table()
@@ -597,9 +607,12 @@ class GameRoom:
                     if d == 0:
                         break
             self.table.cover_slot(best_slot, card)
+            new_t = self._table_eval()
+            if new_t is not None:
+                self.target = new_t
             op_pretty = {"+": "+", "-": "−", "*": "×", "/": "÷"}
             disp = op_pretty.get(card.value, str(card.value))
-            self._log(f"{p.name} placed [{disp}] on table slot {best_slot + 1}.")
+            self._log(f"{p.name} placed [{disp}] on table slot {best_slot + 1} (Target → {self.target}).")
             return
 
     def human_draw_replacement(self, player_id: str, pile_type: str) -> CardItem:
@@ -647,10 +660,81 @@ class GameRoom:
 
         self.table.cover_slot(slot_index, card)
         self.pending_draw_card = None
+        new_t = self._table_eval()
+        if new_t is not None:
+            self.target = new_t
         p = self.get_player(player_id)
         op_pretty = {"+": "+", "-": "−", "*": "×", "/": "÷"}
         disp = op_pretty.get(card.value, str(card.value))
-        self._log(f"{p.name} placed [{disp}] on table slot {slot_index + 1}.")
+        self._log(f"{p.name} placed [{disp}] on table slot {slot_index + 1} (Target → {self.target}).")
+
+        if rem > 1:
+            self.replacement_queue[0] = (curr_pid, rem - 1)
+        else:
+            self.replacement_queue.pop(0)
+
+        self._advance_bot_replacements()
+
+    def auto_place_timed_out_replacement(self):
+        """If the active human replacer runs out of their 15s timer, randomly place a card."""
+        if self.phase != "REPLACING" or not self.replacement_queue:
+            return
+        curr_pid, rem = self.replacement_queue[0]
+        p = self.get_player(curr_pid)
+        op_pretty = {"+": "+", "-": "−", "*": "×", "/": "÷"}
+
+        card = self.pending_draw_card
+        placed = False
+
+        if card is not None:
+            slots = self.table.indices_for_type(card.card_type)
+            legal = [s for s in slots if self._table_eval(s, card) is not None]
+            if legal:
+                chosen_slot = self.rng.choice(legal)
+                self.table.cover_slot(chosen_slot, card)
+                self.pending_draw_card = None
+                new_t = self._table_eval()
+                if new_t is not None:
+                    self.target = new_t
+                disp = op_pretty.get(card.value, str(card.value))
+                self._log(
+                    f"{p.name if p else 'Player'} timed out — [{disp}] placed randomly on slot {chosen_slot + 1} (Target → {self.target})."
+                )
+                placed = True
+            else:
+                # Discard unplaceable card and fall through to fresh random draw
+                if card.card_type == "N":
+                    self.num_deck.discard(card)
+                else:
+                    self.op_deck.discard(card)
+                self.pending_draw_card = None
+
+        if not placed:
+            pile_order = ["N", "OP"]
+            self.rng.shuffle(pile_order)
+            for pile_type in pile_order:
+                deck = self.num_deck if pile_type == "N" else self.op_deck
+                slots = self.table.indices_for_type(pile_type)
+                for _ in range(10):
+                    c = deck.draw(lambda pt=pile_type: self._reclaim_table(pt))
+                    if c is None:
+                        break
+                    legal = [s for s in slots if self._table_eval(s, c) is not None]
+                    if legal:
+                        chosen_slot = self.rng.choice(legal)
+                        self.table.cover_slot(chosen_slot, c)
+                        new_t = self._table_eval()
+                        if new_t is not None:
+                            self.target = new_t
+                        disp = op_pretty.get(c.value, str(c.value))
+                        self._log(
+                            f"{p.name if p else 'Player'} timed out — [{disp}] placed randomly on slot {chosen_slot + 1} (Target → {self.target})."
+                        )
+                        placed = True
+                        break
+                    deck.discard(c)
+                if placed:
+                    break
 
         if rem > 1:
             self.replacement_queue[0] = (curr_pid, rem - 1)
@@ -661,11 +745,12 @@ class GameRoom:
 
     def to_state_for_player(self, viewer_id: str) -> Dict:
         now = time.time()
-        time_left = (
-            max(0.0, self.round_deadline - now)
-            if self.phase == "SOLVING" and self.round_deadline is not None
-            else None
-        )
+        if self.phase == "SOLVING" and self.round_deadline is not None:
+            time_left = max(0.0, self.round_deadline - now)
+        elif self.phase == "REPLACING" and self.replacement_deadline is not None:
+            time_left = max(0.0, self.replacement_deadline - now)
+        else:
+            time_left = None
         table_slots = []
         if self.table:
             for idx, st in enumerate(self.table.stacks):
@@ -777,6 +862,13 @@ class RoomManager:
                         and now >= room.round_deadline
                     ):
                         room.resolve_round(self.user_store)
+                        self._broadcast(room)
+                    elif (
+                        room.phase == "REPLACING"
+                        and room.replacement_deadline is not None
+                        and now >= room.replacement_deadline
+                    ):
+                        room.auto_place_timed_out_replacement()
                         self._broadcast(room)
 
     def _broadcast(self, room: GameRoom):
@@ -949,7 +1041,8 @@ class RoomManager:
             if not room:
                 raise ValueError("Room not found.")
             room.submit_human_equation(f"u_{user['id']}", card_ids, pass_turn=pass_turn)
-            if room.phase == "GAME_OVER":
+            if room.phase == "GAME_OVER" and not room.stats_recorded:
+                room.stats_recorded = True
                 for p in room.players:
                     if p.user_id is not None:
                         self.user_store.record_game_result(p.user_id, p.player_id in room.winner_ids)

@@ -191,6 +191,58 @@ class TestNumUpWebServer(unittest.TestCase):
         self.assertEqual(room["phase"], "SOLVING")
         self.assertIsNone(room["time_left"])
 
+    def test_replacement_timer_auto_place_and_user_stats_update(self):
+        st, reg = self._req(
+            "/api/auth/register",
+            "POST",
+            {"username": "bob", "display_name": "Bob", "password": "secret"},
+        )
+        token = reg["token"]
+        # Target score 5 so game finishes quickly; 2 players
+        st, room = self._req(
+            "/api/rooms",
+            "POST",
+            {"name": "Quick Stats", "max_players": 2, "target_score": 5},
+            token=token,
+        )
+        rid = room["room_id"]
+        self._req(f"/api/rooms/{rid}/add-bot", "POST", {"skill": "expert"}, token=token)
+        st, room = self._req(f"/api/rooms/{rid}/start", "POST", {}, token=token)
+
+        # Play rounds until GAME_OVER; test replacement timer & timeout auto-place on round 1
+        checked_repl_timer = False
+        for _ in range(10):
+            if room["phase"] == "GAME_OVER":
+                break
+            if room["phase"] == "SOLVING":
+                st, room = self._req(
+                    f"/api/rooms/{rid}/submit", "POST", {"pass": True}, token=token
+                )
+            if room["phase"] == "CYCLING":
+                st, room = self._req(
+                    f"/api/rooms/{rid}/cycle", "POST", {"discard_card_ids": []}, token=token
+                )
+            if room["phase"] == "REPLACING":
+                if not checked_repl_timer:
+                    self.assertIsNotNone(room["time_left"])
+                    self.assertLessEqual(room["time_left"], 15.0)
+                    # Trigger timeout auto-placement directly and verify game advances cleanly
+                    rm_room = self.server.room_manager.rooms[rid]
+                    while rm_room.phase == "REPLACING":
+                        rm_room.auto_place_timed_out_replacement()
+                    st, room = self._req(f"/api/rooms/{rid}", "GET", token=token)
+                    self.assertEqual(room["phase"], "SOLVING")
+                    checked_repl_timer = True
+                else:
+                    rm_room = self.server.room_manager.rooms[rid]
+                    while rm_room.phase == "REPLACING":
+                        rm_room.auto_place_timed_out_replacement()
+                    st, room = self._req(f"/api/rooms/{rid}", "GET", token=token)
+
+        self.assertEqual(room["phase"], "GAME_OVER")
+        st, me = self._req("/api/me", "GET", token=token)
+        self.assertEqual(me["user"]["games_played"], 1)
+
 
 if __name__ == "__main__":
     unittest.main()

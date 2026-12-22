@@ -275,11 +275,14 @@
 
           <div class="panel action-zone" id="zoneGameOver" hidden>
             <div class="gameover-banner">
+              <div class="gameover-trophy" aria-hidden="true">🏆</div>
               <h2 id="winnerBanner">Game Over!</h2>
+              <p class="muted" id="gameOverSubtext">Choose an option below to start a rematch or return to the foyer.</p>
               <div class="results-list" id="finalResultsList"></div>
-              <div class="action-buttons" id="gameOverHostBtns" hidden>
-                <button class="btn btn-secondary" id="btnBackToLobby">Back to Lobby</button>
-                <button class="btn btn-primary" id="btnPlayAgain">Play Again</button>
+              <div class="gameover-actions">
+                <button class="btn btn-primary btn-lg" id="btnPlayAgain" hidden>Play Again</button>
+                <button class="btn btn-secondary btn-lg" id="btnBackToLobby" hidden>Back to Lobby</button>
+                <button class="btn btn-ghost btn-lg" id="btnQuitToFoyer">Quit to Foyer</button>
               </div>
             </div>
           </div>
