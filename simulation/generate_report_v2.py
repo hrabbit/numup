@@ -5,10 +5,8 @@ visualizations from reports/tuning_v2_results.json.
 
 import json
 from pathlib import Path
-from typing import Dict, List
 
 from simulation.generate_report import CSS
-
 
 PAGES = [
     ("index.html", "Recommendation"),
@@ -83,7 +81,7 @@ def render_shell(active_file: str, title: str, body_html: str, scripts_js: str =
 """
 
 
-def make_table(rows: List[Dict], show_even_win: bool = False) -> str:
+def make_table(rows: list[dict], show_even_win: bool = False) -> str:
     body = []
     for r in rows:
         exact_cls = "alert" if r["exact_round_pct"] >= 92 else ("warn" if r["exact_round_pct"] >= 82 else "good")
@@ -113,7 +111,7 @@ def make_table(rows: List[Dict], show_even_win: bool = False) -> str:
     )
 
 
-def build_index(data: Dict) -> str:
+def build_index(data: dict) -> str:
     layouts = data["sections"]["mid_range_layouts"]
     nn_op_n = [r for r in layouts if r["layout"] == "NN_OP_N"]
     nn_op_n_op_n = [r for r in layouts if r["layout"] == "NN_OP_N_OP_N"]
@@ -200,9 +198,12 @@ def build_index(data: Dict) -> str:
     return render_shell("index.html", "Recommendation", body, scripts)
 
 
-def build_layouts_scaling(data: Dict) -> str:
+def build_layouts_scaling(data: dict) -> str:
     rows = data["sections"]["mid_range_layouts"]
-    by_l = {l: [r for r in rows if r["layout"] == l] for l in ("N_OP_N_OP_N", "NN_OP_N", "NN_OP_N_OP_N")}
+    by_l = {
+        layout: [r for r in rows if r["layout"] == layout]
+        for layout in ("N_OP_N_OP_N", "NN_OP_N", "NN_OP_N_OP_N")
+    }
 
     body = f"""
     <section class="hero">
@@ -308,7 +309,7 @@ def build_layouts_scaling(data: Dict) -> str:
     return render_shell("layouts_scaling.html", "2–6p Scaling", body, scripts)
 
 
-def build_hands_replacements(data: Dict) -> str:
+def build_hands_replacements(data: dict) -> str:
     hands = data["sections"]["tighter_hands"]
     repls = data["sections"]["replacements"]
 
@@ -384,7 +385,7 @@ def build_hands_replacements(data: Dict) -> str:
     return render_shell("hands_replacements.html", "Hands & Replacements", body, scripts)
 
 
-def build_skills_teams(data: Dict) -> str:
+def build_skills_teams(data: dict) -> str:
     skills = data["sections"]["skill_profiles"]
     divs = data["sections"]["division_rules"]
     teams = data["sections"]["team_modes"]

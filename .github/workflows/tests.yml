@@ -1,4 +1,4 @@
-name: Tests
+name: Tests & Lint
 
 on:
   push:
@@ -7,12 +7,18 @@ on:
     branches: [main, develop]
 
 jobs:
-  unittest:
+  lint-and-test:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-python@v7
         with:
           python-version: "3.12"
-      - name: Run unit and integration tests
-        run: python3 -m unittest discover -v
+      - name: Install lint and coverage tools
+        run: python3 -m pip install ruff coverage
+      - name: Run ruff linter
+        run: ruff check simulation web
+      - name: Run unit & integration tests with >=90% coverage gate
+        run: |
+          coverage run -m unittest discover -v
+          coverage report

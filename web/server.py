@@ -6,18 +6,17 @@ Run with:
 """
 
 import argparse
-from http import HTTPStatus
-from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 import json
 import mimetypes
-from pathlib import Path
 import queue
-from typing import Any, Dict, Optional
+from http import HTTPStatus
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from pathlib import Path
+from typing import Any
 from urllib.parse import parse_qs, urlparse
 
 from web.db import UserStore
 from web.room_manager import RoomManager
-
 
 STATIC_DIR = Path(__file__).parent / "static"
 ASSETS_DIR = Path(__file__).parent.parent / "reports" / "assets"
@@ -55,14 +54,14 @@ class NumUpRequestHandler(BaseHTTPRequestHandler):
     def _send_error_json(self, message: str, status: int = HTTPStatus.BAD_REQUEST):
         self._send_json({"error": message}, status=status)
 
-    def _read_json_body(self) -> Dict:
+    def _read_json_body(self) -> dict:
         length = int(self.headers.get("Content-Length", "0"))
         if length <= 0:
             return {}
         raw = self.rfile.read(length)
         return json.loads(raw.decode("utf-8"))
 
-    def _get_token(self, query_params: Dict) -> Optional[str]:
+    def _get_token(self, query_params: dict) -> str | None:
         auth = self.headers.get("Authorization", "")
         if auth.startswith("Bearer "):
             return auth[7:].strip()
@@ -70,7 +69,7 @@ class NumUpRequestHandler(BaseHTTPRequestHandler):
             return query_params["token"][0]
         return None
 
-    def _require_user(self, query_params: Dict) -> Optional[Dict]:
+    def _require_user(self, query_params: dict) -> dict | None:
         token = self._get_token(query_params)
         user = self.server.user_store.get_user_by_token(token)
         if not user:
@@ -90,7 +89,7 @@ class NumUpRequestHandler(BaseHTTPRequestHandler):
         self.end_headers()
         self.wfile.write(data)
 
-    def _handle_sse(self, room_id: str, user: Dict):
+    def _handle_sse(self, room_id: str, user: dict):
         rm: RoomManager = self.server.room_manager
         try:
             q = rm.subscribe(room_id)
@@ -106,7 +105,7 @@ class NumUpRequestHandler(BaseHTTPRequestHandler):
         self.end_headers()
 
         try:
-            payload = f"data: {json.dumps(initial)}\n\n".encode("utf-8")
+            payload = f"data: {json.dumps(initial)}\n\n".encode()
             self.wfile.write(payload)
             self.wfile.flush()
 
@@ -116,11 +115,11 @@ class NumUpRequestHandler(BaseHTTPRequestHandler):
                     try:
                         state = rm.get_room_state(room_id, user)
                     except ValueError:
-                        chunk = f"data: {json.dumps({'abandoned': True, 'room_id': room_id})}\n\n".encode("utf-8")
+                        chunk = f"data: {json.dumps({'abandoned': True, 'room_id': room_id})}\n\n".encode()
                         self.wfile.write(chunk)
                         self.wfile.flush()
                         break
-                    chunk = f"data: {json.dumps(state)}\n\n".encode("utf-8")
+                    chunk = f"data: {json.dumps(state)}\n\n".encode()
                     self.wfile.write(chunk)
                     self.wfile.flush()
                 except queue.Empty:

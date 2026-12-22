@@ -10,18 +10,17 @@ Focuses on:
 6. Refined Team Modes (shared_best, scaled shared_sum, 1-card partner_assist)
 """
 
-from dataclasses import replace
 import json
-from pathlib import Path
 import statistics
 import time
-from typing import Dict, List
+from dataclasses import replace
+from pathlib import Path
 
 from simulation.engine import GameConfig, GameEngine, GameResult
 
 
-def run_batch(cfg: GameConfig, num_games: int = 40, base_seed: int = 2000) -> Dict:
-    results: List[GameResult] = []
+def run_batch(cfg: GameConfig, num_games: int = 40, base_seed: int = 2000) -> dict:
+    results: list[GameResult] = []
     for i in range(num_games):
         results.append(GameEngine(cfg, seed=base_seed + i).play_game())
 
@@ -89,7 +88,7 @@ def print_header(title: str):
     print("-" * 96)
 
 
-def print_row(label: str, m: Dict):
+def print_row(label: str, m: dict):
     print(
         f"{label:<30} | "
         f"{m['avg_rounds']:5.1f}±{m['std_rounds']:3.1f} | "
@@ -119,7 +118,7 @@ def main(json_out: str = "reports/tuning_v2_results.json"):
         skill_profile="optimal",
     )
 
-    exported: Dict[str, List[Dict]] = {
+    exported: dict[str, list[dict]] = {
         "mid_range_layouts": [],
         "tighter_hands": [],
         "replacements": [],

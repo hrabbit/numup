@@ -3,12 +3,11 @@
 
 import hashlib
 import hmac
-from pathlib import Path
 import secrets
 import sqlite3
 import threading
 import time
-from typing import Dict, Optional
+from pathlib import Path
 
 
 class UserStore:
@@ -59,7 +58,7 @@ class UserStore:
         )
         return dk.hex()
 
-    def register(self, username: str, display_name: str, password: str) -> Dict:
+    def register(self, username: str, display_name: str, password: str) -> dict:
         username_clean = username.strip().lower()
         display_clean = (display_name or username).strip()
         if len(username_clean) < 2 or len(username_clean) > 24:
@@ -83,8 +82,8 @@ class UserStore:
                     (username_clean, display_clean, pw_hash, salt, now),
                 )
                 user_id = cur.lastrowid
-            except sqlite3.IntegrityError:
-                raise ValueError("That username is already registered.")
+            except sqlite3.IntegrityError as exc:
+                raise ValueError("That username is already registered.") from exc
 
             token = secrets.token_urlsafe(32)
             conn.execute(
@@ -103,7 +102,7 @@ class UserStore:
             },
         }
 
-    def login(self, username: str, password: str) -> Dict:
+    def login(self, username: str, password: str) -> dict:
         username_clean = username.strip().lower()
         with self._lock, self._connect() as conn:
             row = conn.execute(
@@ -133,7 +132,7 @@ class UserStore:
                 },
             }
 
-    def get_user_by_token(self, token: Optional[str]) -> Optional[Dict]:
+    def get_user_by_token(self, token: str | None) -> dict | None:
         if not token:
             return None
         with self._lock, self._connect() as conn:

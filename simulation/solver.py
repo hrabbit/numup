@@ -10,11 +10,11 @@ Supports:
 - Strict adherence to the player's actual hand multiset (numbers + operations)
 """
 
+import math
 from collections import Counter
+from collections.abc import Sequence
 from dataclasses import dataclass
 from fractions import Fraction
-import math
-from typing import Dict, List, Optional, Sequence, Tuple
 
 
 @dataclass(frozen=True)
@@ -23,10 +23,10 @@ class Solution:
     value: int
     distance: int
     exact: bool
-    operands: Tuple[int, ...]
-    ops: Tuple[str, ...]
-    num_cards_used: Tuple[int, ...]
-    op_cards_used: Tuple[str, ...]
+    operands: tuple[int, ...]
+    ops: tuple[str, ...]
+    num_cards_used: tuple[int, ...]
+    op_cards_used: tuple[str, ...]
 
     @property
     def total_cards_used(self) -> int:
@@ -35,7 +35,7 @@ class Solution:
     @property
     def equation(self) -> str:
         parts = [str(self.operands[0])]
-        for op, val in zip(self.ops, self.operands[1:]):
+        for op, val in zip(self.ops, self.operands[1:], strict=True):
             parts.append(op)
             parts.append(str(val))
         return f"{' '.join(parts)} = {self.value}"
@@ -45,7 +45,7 @@ def evaluate_bodmas(
     operands: Sequence[int],
     ops: Sequence[str],
     division_rule: str = "exact",
-) -> Optional[int]:
+) -> int | None:
     """Evaluate operands and ops using strict BODMAS/PEMDAS.
 
     Args:
@@ -64,9 +64,9 @@ def evaluate_bodmas(
 
     if division_rule == "exact":
         # Fast pure-integer path: Pass 1 collapses '*' and '/' left-to-right.
-        terms: List[int] = [operands[0]]
-        add_ops: List[str] = []
-        for op, rhs in zip(ops, operands[1:]):
+        terms: list[int] = [operands[0]]
+        add_ops: list[str] = []
+        for op, rhs in zip(ops, operands[1:], strict=True):
             if op == "*":
                 terms[-1] *= rhs
             elif op == "/":
@@ -79,7 +79,7 @@ def evaluate_bodmas(
 
         # Pass 2 collapses '+' and '-' left-to-right.
         result = terms[0]
-        for op, rhs in zip(add_ops, terms[1:]):
+        for op, rhs in zip(add_ops, terms[1:], strict=True):
             if op == "+":
                 result += rhs
             elif op == "-":
@@ -89,9 +89,9 @@ def evaluate_bodmas(
         return result
 
     # Rational path for 'round' and 'floor' (exact BODMAS without float drift).
-    r_terms: List[Fraction] = [Fraction(operands[0])]
-    r_add_ops: List[str] = []
-    for op, rhs in zip(ops, operands[1:]):
+    r_terms: list[Fraction] = [Fraction(operands[0])]
+    r_add_ops: list[str] = []
+    for op, rhs in zip(ops, operands[1:], strict=True):
         if op == "*":
             r_terms[-1] *= rhs
         elif op == "/":
@@ -103,7 +103,7 @@ def evaluate_bodmas(
             r_terms.append(Fraction(rhs))
 
     r_res = r_terms[0]
-    for op, rhs in zip(r_add_ops, r_terms[1:]):
+    for op, rhs in zip(r_add_ops, r_terms[1:], strict=True):
         if op == "+":
             r_res += rhs
         elif op == "-":
@@ -118,12 +118,12 @@ def evaluate_bodmas(
     raise ValueError(f"Unknown division_rule: {division_rule}")
 
 
-def _unique_op_sequences(op_counts: Dict[str, int], length: int) -> List[Tuple[str, ...]]:
+def _unique_op_sequences(op_counts: dict[str, int], length: int) -> list[tuple[str, ...]]:
     """Generate all unique operator tuples of a given length from a multiset."""
-    results: List[Tuple[str, ...]] = []
+    results: list[tuple[str, ...]] = []
     available = sorted(op_counts.keys())
 
-    def backtrack(path: List[str]):
+    def backtrack(path: list[str]):
         if len(path) == length:
             results.append(tuple(path))
             return
@@ -140,14 +140,14 @@ def _unique_op_sequences(op_counts: Dict[str, int], length: int) -> List[Tuple[s
 
 
 def _unique_numbers_from_counts(
-    digit_counts: Dict[int, int],
+    digit_counts: dict[int, int],
     max_digits: int,
-) -> List[Tuple[int, Tuple[int, ...]]]:
+) -> list[tuple[int, tuple[int, ...]]]:
     """Generate unique (value, digits_used) pairs up to max_digits from digit_counts."""
-    results: List[Tuple[int, Tuple[int, ...]]] = []
+    results: list[tuple[int, tuple[int, ...]]] = []
     digits = sorted(d for d, c in digit_counts.items() if c > 0)
 
-    def backtrack(val: int, used: List[int]):
+    def backtrack(val: int, used: list[int]):
         if used:
             results.append((val, tuple(used)))
         if len(used) == max_digits:
@@ -188,7 +188,7 @@ class BODMASSolver:
         operations: Sequence[str],
         target: int,
         require_full_hand: bool = False,
-    ) -> Optional[Solution]:
+    ) -> Solution | None:
         """Find the best equation using at least 1 operation card from the hand.
 
         Args:
@@ -204,7 +204,6 @@ class BODMASSolver:
         if len(numbers) < 2 or len(operations) < 1:
             return None
 
-        total_hand_cards = len(numbers) + len(operations)
         digit_counts = Counter(numbers)
         op_counts = Counter(operations)
         max_k_ops = min(self.max_ops, len(operations), len(numbers) - 1)
@@ -215,17 +214,17 @@ class BODMASSolver:
         else:
             op_range = list(range(1, max_k_ops + 1))
 
-        best: Optional[Solution] = None
+        best: Solution | None = None
 
         # Precompute unique operator sequences for each op count in op_range
-        ops_by_len: Dict[int, List[Tuple[str, ...]]] = {
+        ops_by_len: dict[int, list[tuple[str, ...]]] = {
             k: _unique_op_sequences(dict(op_counts), k)
             for k in op_range
         }
 
         def search_operands(
-            operands: List[int],
-            used_digits: List[int],
+            operands: list[int],
+            used_digits: list[int],
             target_num_operands: int,
         ) -> bool:
             """Recursively pick ordered operands from remaining digit_counts.
