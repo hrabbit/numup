@@ -18,6 +18,15 @@
 
   const $ = (id) => document.getElementById(id);
 
+  function escapeHtml(str) {
+    return String(str ?? '')
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;')
+      .replace(/'/g, '&#39;');
+  }
+
   function showToast(msg, isError = false) {
     const el = $('toast');
     el.textContent = msg;
@@ -190,7 +199,10 @@
     } catch (err) { showToast(err.message, true); }
   };
 
-  $('btnLogout').onclick = () => {
+  $('btnLogout').onclick = async () => {
+    try {
+      if (state.token) await api('/api/auth/logout', 'POST', {});
+    } catch (_) {}
     disconnectRoom();
     state.token = null;
     state.user = null;
@@ -258,10 +270,10 @@
         div.innerHTML = `
           <div class="room-card-info">
             <div class="room-card-title">
-              <strong>${r.name}</strong>
-              <span class="pill">${r.room_id}</span>
+              <strong>${escapeHtml(r.name)}</strong>
+              <span class="pill">${escapeHtml(r.room_id)}</span>
             </div>
-            <div class="muted">${r.player_count}/${r.max_players} players &bull; ${r.table_layout} &bull; ${r.round_seconds > 0 ? `${r.round_seconds}s` : 'Unlimited'} &bull; ${r.phase}</div>
+            <div class="muted">${r.player_count}/${r.max_players} players &bull; ${escapeHtml(r.table_layout)} &bull; ${r.round_seconds > 0 ? `${r.round_seconds}s` : 'Unlimited'} &bull; ${escapeHtml(r.phase)}</div>
           </div>
           <div style="display:flex; gap:0.45rem; flex-shrink:0;">
             ${isHost ? '<button class="btn btn-danger btn-sm" data-abandon>Abandon</button>' : ''}
@@ -402,10 +414,10 @@
         div.className = 'seat-card';
         div.innerHTML = `
           <div>
-            <strong>${p.name}</strong>
-            <div class="muted">${p.is_bot ? `AI • ${p.skill_label}` : (p.player_id === room.host_id ? 'Host' : 'Player')}</div>
+            <strong>${escapeHtml(p.name)}</strong>
+            <div class="muted">${p.is_bot ? `AI • ${escapeHtml(p.skill_label)}` : (p.player_id === room.host_id ? 'Host' : 'Player')}</div>
           </div>
-          ${isHost && p.is_bot ? `<button class="btn btn-ghost btn-sm" data-rm="${p.player_id}">Remove</button>` : ''}
+          ${isHost && p.is_bot ? `<button class="btn btn-ghost btn-sm" data-rm="${escapeHtml(p.player_id)}">Remove</button>` : ''}
         `;
         const rmBtn = div.querySelector('[data-rm]');
         if (rmBtn) {
@@ -748,9 +760,9 @@
           : '';
       const distTxt = p.distance === 0 ? 'EXACT!' : (p.distance !== null ? `off by ${p.distance}` : 'no answer');
       row.innerHTML = `
-        <div><strong>${p.name}</strong> <span class="muted">(${distTxt})</span></div>
+        <div><strong>${escapeHtml(p.name)}</strong> <span class="muted">(${escapeHtml(distTxt)})</span></div>
         <div style="display:flex; align-items:center; gap:0.35rem; flex-wrap:wrap; justify-content:flex-end;">
-          <code>${p.equation || 'Passed'}</code> ${allInBadge} ${badge}
+          <code>${escapeHtml(p.equation || 'Passed')}</code> ${allInBadge} ${badge}
         </div>
       `;
       container.appendChild(row);
@@ -771,11 +783,11 @@
       row.innerHTML = `
         <div style="flex:1;">
           <div style="display:flex; justify-content:space-between;">
-            <strong>${p.name} ${p.is_bot ? `<span class="muted">(${p.skill})</span>` : ''}</strong>
+            <strong>${escapeHtml(p.name)} ${p.is_bot ? `<span class="muted">(${escapeHtml(p.skill)})</span>` : ''}</strong>
             <strong>${p.score} pts</strong>
           </div>
           <div class="score-bar-wrap"><div class="score-bar-fill" style="width:${pct}%"></div></div>
-          ${status ? `<div class="muted" style="font-size:0.75rem; margin-top:2px;">${status}</div>` : ''}
+          ${status ? `<div class="muted" style="font-size:0.75rem; margin-top:2px;">${escapeHtml(status)}</div>` : ''}
         </div>
       `;
       sb.appendChild(row);

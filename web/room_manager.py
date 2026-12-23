@@ -171,6 +171,7 @@ class GameRoom:
         self.activity_log: list[str] = [f"{host.name} created the room."]
 
         self.abandoned: bool = False
+        self.last_activity: float = time.time()
         self.subscribers: list[queue.Queue] = []
 
     def _next_card_id(self, prefix: str) -> str:
@@ -178,6 +179,7 @@ class GameRoom:
         return f"{prefix}_{self._card_seq}"
 
     def _log(self, msg: str):
+        self.last_activity = time.time()
         self.activity_log.append(msg)
         if len(self.activity_log) > 30:
             self.activity_log = self.activity_log[-30:]
@@ -863,6 +865,9 @@ class GameRoom:
 class RoomManager:
     """Manages all active rooms, SSE broadcasts, and countdown clock expirations."""
 
+    MAX_ROOMS = 50
+    IDLE_ROOM_TTL_SECONDS = 2 * 60 * 60  # 2 hours
+
     def __init__(self, user_store: UserStore):
         self.user_store = user_store
         self.rooms: dict[str, GameRoom] = {}
@@ -874,11 +879,24 @@ class RoomManager:
     def stop(self):
         self._stop_event.set()
 
+    def _prune_idle_rooms(self, now: float):
+        expired = [
+            rid
+            for rid, r in self.rooms.items()
+            if (now - r.last_activity) > self.IDLE_ROOM_TTL_SECONDS
+        ]
+        for rid in expired:
+            room = self.rooms.pop(rid, None)
+            if room:
+                room.abandoned = True
+                self._broadcast(room)
+
     def _tick_loop(self):
         while not self._stop_event.is_set():
             time.sleep(0.5)
             now = time.time()
             with self._lock:
+                self._prune_idle_rooms(now)
                 for room in list(self.rooms.values()):
                     if (
                         room.phase == "SOLVING"
@@ -943,6 +961,9 @@ class RoomManager:
 
     def create_room(self, user: dict, payload: dict) -> GameRoom:
         with self._lock:
+            self._prune_idle_rooms(time.time())
+            if len(self.rooms) >= self.MAX_ROOMS:
+                raise ValueError("Server room limit reached. Please try again later.")
             room_id = secrets.token_hex(3).upper()
             host = RoomPlayer(
                 player_id=f"u_{user['id']}",

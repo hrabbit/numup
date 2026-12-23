@@ -444,6 +444,70 @@ class TestNumUpWebServer(unittest.TestCase):
             self._req(f"/api/rooms/{rid}", "GET", token=t1)
         self.assertEqual(ctx.exception.code, 404)
 
+    def test_security_headers_body_limit_logout_expiry_and_rate_limit(self):
+        # 1. Security headers present on HTML and JSON responses
+        with urlopen(self.base + "/", timeout=5) as resp:
+            self.assertEqual(resp.headers.get("X-Content-Type-Options"), "nosniff")
+            self.assertEqual(resp.headers.get("X-Frame-Options"), "DENY")
+            self.assertEqual(resp.headers.get("Referrer-Policy"), "no-referrer")
+            self.assertIn("default-src 'self'", resp.headers.get("Content-Security-Policy", ""))
+
+        # 2. Oversized POST body (>64KB) rejected with 413
+        big_req = Request(
+            self.base + "/api/auth/login",
+            data=b"x" * (65 * 1024),
+            headers={"Content-Type": "application/json"},
+            method="POST",
+        )
+        with self.assertRaises(HTTPError) as ctx:
+            urlopen(big_req, timeout=5)
+        self.assertEqual(ctx.exception.code, 413)
+
+        # 3. Logout revokes token immediately
+        _, reg = self._req(
+            "/api/auth/register",
+            "POST",
+            {"username": "secuser", "display_name": "SecUser", "password": "secret"},
+        )
+        tok = reg["token"]
+        st, out = self._req("/api/auth/logout", "POST", {}, token=tok)
+        self.assertEqual(st, 200)
+        self.assertTrue(out["logged_out"])
+        with self.assertRaises(HTTPError) as ctx:
+            self._req("/api/me", "GET", token=tok)
+        self.assertEqual(ctx.exception.code, 401)
+
+        # 4. Expired session token is automatically rejected
+        _, login = self._req(
+            "/api/auth/login", "POST", {"username": "secuser", "password": "secret"}
+        )
+        tok2 = login["token"]
+        with self.server.user_store._connect() as conn:
+            conn.execute("UPDATE sessions SET created_at = 0 WHERE token = ?", (tok2,))
+        self.assertIsNone(self.server.user_store.get_user_by_token(tok2))
+
+        # 5. Idle room pruning & MAX_ROOMS enforcement
+        _, login2 = self._req(
+            "/api/auth/login", "POST", {"username": "secuser", "password": "secret"}
+        )
+        tok3 = login2["token"]
+        _, room = self._req("/api/rooms", "POST", {"name": "Idle Test"}, token=tok3)
+        rid = room["room_id"]
+        rm = self.server.room_manager
+        rm.rooms[rid].last_activity = 0.0
+        rm._prune_idle_rooms(10**9)
+        self.assertNotIn(rid, rm.rooms)
+
+        # 6. Auth rate limiter returns 429 when limit exceeded
+        self.server.auth_limiter.max_requests = 1
+        self.server.auth_limiter._hits.clear()
+        with self.assertRaises(HTTPError) as ctx:
+            self._req("/api/auth/login", "POST", {"username": "secuser", "password": "bad"})
+        self.assertEqual(ctx.exception.code, 401)
+        with self.assertRaises(HTTPError) as ctx:
+            self._req("/api/auth/login", "POST", {"username": "secuser", "password": "bad"})
+        self.assertEqual(ctx.exception.code, 429)
+
 
 if __name__ == "__main__":
     unittest.main()

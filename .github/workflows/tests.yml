@@ -1,4 +1,4 @@
-name: Tests & Lint
+name: Tests, Lint & Security Audit
 
 on:
   push:
@@ -7,17 +7,19 @@ on:
     branches: [main, develop]
 
 jobs:
-  lint-and-test:
+  lint-security-test:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-python@v7
         with:
           python-version: "3.12"
-      - name: Install lint and coverage tools
-        run: python3 -m pip install ruff coverage
-      - name: Run ruff linter
+      - name: Install lint, coverage, and security audit tools
+        run: python3 -m pip install ruff coverage pip-audit
+      - name: Run ruff linter + Bandit security rules (S)
         run: ruff check simulation web
+      - name: Audit optional dependencies for known CVEs
+        run: pip-audit -r requirements.txt
       - name: Run unit & integration tests with >=90% coverage gate
         run: |
           coverage run -m unittest discover -v

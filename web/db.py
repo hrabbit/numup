@@ -9,6 +9,8 @@ import threading
 import time
 from pathlib import Path
 
+SESSION_TTL_SECONDS = 7 * 24 * 60 * 60  # 7 days
+
 
 class UserStore:
     """Thread-safe SQLite store for player accounts and session tokens."""
@@ -135,17 +137,35 @@ class UserStore:
     def get_user_by_token(self, token: str | None) -> dict | None:
         if not token:
             return None
+        now = time.time()
         with self._lock, self._connect() as conn:
             row = conn.execute(
                 """
-                SELECT u.id, u.username, u.display_name, u.games_played, u.games_won
+                SELECT u.id, u.username, u.display_name, u.games_played, u.games_won, s.created_at
                 FROM sessions s
                 JOIN users u ON u.id = s.user_id
                 WHERE s.token = ?
                 """,
                 (token,),
             ).fetchone()
-            return dict(row) if row else None
+            if not row:
+                return None
+            if now - row["created_at"] > SESSION_TTL_SECONDS:
+                conn.execute("DELETE FROM sessions WHERE token = ?", (token,))
+                return None
+            return {
+                "id": row["id"],
+                "username": row["username"],
+                "display_name": row["display_name"],
+                "games_played": row["games_played"],
+                "games_won": row["games_won"],
+            }
+
+    def logout(self, token: str | None):
+        if not token:
+            return
+        with self._lock, self._connect() as conn:
+            conn.execute("DELETE FROM sessions WHERE token = ?", (token,))
 
     def record_game_result(self, user_id: int, won: bool):
         with self._lock, self._connect() as conn:

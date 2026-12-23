@@ -1,14 +1,21 @@
 #!/usr/bin/env python3
 """Zero-dependency Python HTTP + SSE server for NumUp Web UI.
 
-Run with:
+Run locally (safe default):
     python3 -m web.server --port 8080
+
+Expose on LAN / all interfaces explicitly:
+    python3 -m web.server --host 0.0.0.0 --port 8080
 """
 
 import argparse
 import json
 import mimetypes
 import queue
+import sys
+import threading
+import time
+from collections import deque
 from http import HTTPStatus
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
@@ -18,17 +25,73 @@ from urllib.parse import parse_qs, urlparse
 from web.db import UserStore
 from web.room_manager import RoomManager
 
-STATIC_DIR = Path(__file__).parent / "static"
-ASSETS_DIR = Path(__file__).parent.parent / "reports" / "assets"
+STATIC_DIR = (Path(__file__).parent / "static").resolve()
+ASSETS_DIR = (Path(__file__).parent.parent / "reports" / "assets").resolve()
+
+MAX_BODY_BYTES = 64 * 1024  # 64 KB cap on JSON request bodies
+SOCKET_TIMEOUT_SECONDS = 15.0
+AUTH_RATE_WINDOW_SECONDS = 60.0
+AUTH_RATE_MAX_REQUESTS = 20
+
+SECURITY_HEADERS = {
+    "X-Content-Type-Options": "nosniff",
+    "X-Frame-Options": "DENY",
+    "Referrer-Policy": "no-referrer",
+    "Content-Security-Policy": (
+        "default-src 'self'; "
+        "script-src 'self'; "
+        "style-src 'self' 'unsafe-inline'; "
+        "img-src 'self' data:; "
+        "connect-src 'self'; "
+        "frame-ancestors 'none'"
+    ),
+}
+
+
+class RateLimiter:
+    """Thread-safe per-IP sliding-window rate limiter for auth endpoints."""
+
+    def __init__(self, max_requests: int = AUTH_RATE_MAX_REQUESTS, window: float = AUTH_RATE_WINDOW_SECONDS):
+        self.max_requests = max_requests
+        self.window = window
+        self._lock = threading.Lock()
+        self._hits: dict[str, deque[float]] = {}
+
+    def allow(self, client_ip: str) -> bool:
+        now = time.monotonic()
+        cutoff = now - self.window
+        with self._lock:
+            bucket = self._hits.setdefault(client_ip, deque())
+            while bucket and bucket[0] < cutoff:
+                bucket.popleft()
+            if len(bucket) >= self.max_requests:
+                return False
+            bucket.append(now)
+            return True
 
 
 class NumUpHTTPServer(ThreadingHTTPServer):
     allow_reuse_address = True
+    daemon_threads = True
 
-    def __init__(self, server_address, handler_class, db_path: str = "web/numup.db"):
+    def __init__(
+        self,
+        server_address,
+        handler_class,
+        db_path: str = "web/numup.db",
+        auth_rate_max: int = AUTH_RATE_MAX_REQUESTS,
+    ):
         super().__init__(server_address, handler_class)
         self.user_store = UserStore(db_path=db_path)
         self.room_manager = RoomManager(self.user_store)
+        self.auth_limiter = RateLimiter(max_requests=auth_rate_max)
+
+    def handle_error(self, request, client_address):
+        """Suppress noisy tracebacks from abrupt scanner disconnects / timeouts."""
+        exc_type, _, _ = sys.exc_info()
+        if exc_type in (ConnectionResetError, BrokenPipeError, TimeoutError, ConnectionAbortedError):
+            return
+        super().handle_error(request, client_address)
 
     def server_close(self):
         self.room_manager.stop()
@@ -37,14 +100,20 @@ class NumUpHTTPServer(ThreadingHTTPServer):
 
 class NumUpRequestHandler(BaseHTTPRequestHandler):
     protocol_version = "HTTP/1.1"
+    timeout = SOCKET_TIMEOUT_SECONDS
 
     def log_message(self, format: str, *args):
         # Keep console output tidy (suppress noisy SSE/static logs unless needed)
         pass
 
+    def _send_security_headers(self):
+        for k, v in SECURITY_HEADERS.items():
+            self.send_header(k, v)
+
     def _send_json(self, data: Any, status: int = HTTPStatus.OK):
-        raw = json.dumps(data).encode("utf-8")
+        raw = json.dumps(data).encode()
         self.send_response(status)
+        self._send_security_headers()
         self.send_header("Content-Type", "application/json; charset=utf-8")
         self.send_header("Content-Length", str(len(raw)))
         self.send_header("Cache-Control", "no-store")
@@ -55,8 +124,16 @@ class NumUpRequestHandler(BaseHTTPRequestHandler):
         self._send_json({"error": message}, status=status)
 
     def _read_json_body(self) -> dict:
-        length = int(self.headers.get("Content-Length", "0"))
-        if length <= 0:
+        raw_len = self.headers.get("Content-Length", "0")
+        try:
+            length = int(raw_len)
+        except ValueError as exc:
+            raise ValueError("Invalid Content-Length header.") from exc
+        if length < 0:
+            raise ValueError("Invalid Content-Length header.")
+        if length > MAX_BODY_BYTES:
+            raise OverflowError("Request body exceeds 64 KB limit.")
+        if length == 0:
             return {}
         raw = self.rfile.read(length)
         return json.loads(raw.decode("utf-8"))
@@ -77,13 +154,22 @@ class NumUpRequestHandler(BaseHTTPRequestHandler):
             return None
         return user
 
-    def _serve_file(self, path: Path):
-        if not path.exists() or not path.is_file():
+    def _serve_safe_file(self, base_dir: Path, rel_path: str):
+        try:
+            candidate = (base_dir / rel_path).resolve()
+        except OSError:
+            self.send_error(HTTPStatus.FORBIDDEN)
+            return
+        if not candidate.is_relative_to(base_dir):
+            self.send_error(HTTPStatus.FORBIDDEN)
+            return
+        if not candidate.exists() or not candidate.is_file():
             self.send_error(HTTPStatus.NOT_FOUND, "Not found")
             return
-        mime, _ = mimetypes.guess_type(str(path))
-        data = path.read_bytes()
+        mime, _ = mimetypes.guess_type(str(candidate))
+        data = candidate.read_bytes()
         self.send_response(HTTPStatus.OK)
+        self._send_security_headers()
         self.send_header("Content-Type", mime or "application/octet-stream")
         self.send_header("Content-Length", str(len(data)))
         self.end_headers()
@@ -98,7 +184,10 @@ class NumUpRequestHandler(BaseHTTPRequestHandler):
             self._send_error_json(str(e), HTTPStatus.NOT_FOUND)
             return
 
+        # Long-lived SSE connection: disable short read timeout while streaming
+        self.connection.settimeout(None)
         self.send_response(HTTPStatus.OK)
+        self._send_security_headers()
         self.send_header("Content-Type", "text/event-stream; charset=utf-8")
         self.send_header("Cache-Control", "no-cache")
         self.send_header("Connection", "keep-alive")
@@ -123,7 +212,6 @@ class NumUpRequestHandler(BaseHTTPRequestHandler):
                     self.wfile.write(chunk)
                     self.wfile.flush()
                 except queue.Empty:
-                    # Keepalive heartbeat
                     self.wfile.write(b": heartbeat\n\n")
                     self.wfile.flush()
         except (BrokenPipeError, ConnectionResetError, OSError, ValueError):
@@ -138,21 +226,13 @@ class NumUpRequestHandler(BaseHTTPRequestHandler):
 
         # Static assets
         if path == "/" or path == "/index.html":
-            self._serve_file(STATIC_DIR / "index.html")
+            self._serve_safe_file(STATIC_DIR, "index.html")
             return
         if path.startswith("/static/"):
-            rel = path[len("/static/"):]
-            if ".." in rel:
-                self.send_error(HTTPStatus.FORBIDDEN)
-                return
-            self._serve_file(STATIC_DIR / rel)
+            self._serve_safe_file(STATIC_DIR, path[len("/static/"):])
             return
         if path.startswith("/assets/"):
-            rel = path[len("/assets/"):]
-            if ".." in rel:
-                self.send_error(HTTPStatus.FORBIDDEN)
-                return
-            self._serve_file(ASSETS_DIR / rel)
+            self._serve_safe_file(ASSETS_DIR, path[len("/assets/"):])
             return
 
         # API GET routes
@@ -198,11 +278,23 @@ class NumUpRequestHandler(BaseHTTPRequestHandler):
 
         try:
             body = self._read_json_body()
+        except OverflowError as e:
+            self._send_error_json(str(e), HTTPStatus.REQUEST_ENTITY_TOO_LARGE)
+            return
         except Exception:
             self._send_error_json("Invalid JSON body.")
             return
 
-        # Public auth routes
+        # Public auth routes (rate-limited per client IP)
+        if path in ("/api/auth/register", "/api/auth/login"):
+            client_ip = self.client_address[0] if self.client_address else "unknown"
+            if not self.server.auth_limiter.allow(client_ip):
+                self._send_error_json(
+                    "Too many authentication attempts. Please wait a minute.",
+                    HTTPStatus.TOO_MANY_REQUESTS,
+                )
+                return
+
         if path == "/api/auth/register":
             try:
                 res = self.server.user_store.register(
@@ -224,6 +316,12 @@ class NumUpRequestHandler(BaseHTTPRequestHandler):
                 self._send_json(res)
             except ValueError as e:
                 self._send_error_json(str(e), HTTPStatus.UNAUTHORIZED)
+            return
+
+        if path == "/api/auth/logout":
+            token = self._get_token(qs)
+            self.server.user_store.logout(token)
+            self._send_json({"logged_out": True})
             return
 
         # Authenticated routes
@@ -286,13 +384,17 @@ class NumUpRequestHandler(BaseHTTPRequestHandler):
 
 def main():
     parser = argparse.ArgumentParser(description="NumUp Multiplayer Web Server")
-    parser.add_argument("--host", default="0.0.0.0", help="Bind host (default 0.0.0.0)")
+    parser.add_argument(
+        "--host",
+        default="127.0.0.1",
+        help="Bind host (default 127.0.0.1; pass 0.0.0.0 to expose on LAN)",
+    )
     parser.add_argument("--port", type=int, default=8080, help="Bind port (default 8080)")
     parser.add_argument("--db", default="web/numup.db", help="SQLite database path")
     args = parser.parse_args()
 
     server = NumUpHTTPServer((args.host, args.port), NumUpRequestHandler, db_path=args.db)
-    print(f"NumUp Web Server running at http://localhost:{args.port}")
+    print(f"NumUp Web Server running at http://{args.host}:{args.port}")
     try:
         server.serve_forever()
     except KeyboardInterrupt:
