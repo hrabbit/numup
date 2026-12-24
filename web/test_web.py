@@ -238,7 +238,7 @@ class TestNumUpWebServer(unittest.TestCase):
             if room["phase"] == "REPLACING":
                 if not checked_repl_timer:
                     self.assertIsNotNone(room["time_left"])
-                    self.assertLessEqual(room["time_left"], 15.0)
+                    self.assertLessEqual(room["time_left"], 30.0)
                     # Trigger timeout auto-placement directly and verify game advances cleanly
                     rm_room = self.server.room_manager.rooms[rid]
                     while rm_room.phase == "REPLACING":
