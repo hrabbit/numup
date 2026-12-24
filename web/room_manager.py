@@ -127,6 +127,7 @@ class GameRoom:
         max_players: int = 6,
         table_layout: str = "NN_OP_N",
         round_seconds: int = 60,
+        replacement_seconds: int = 15,
         division_rule: str = "exact",
         target_score: int = 15,
         replacement_order: str = "loser_last",
@@ -141,6 +142,8 @@ class GameRoom:
         )
         rs = int(round_seconds)
         self.round_seconds = 0 if rs <= 0 else max(15, min(300, rs))
+        reps = int(replacement_seconds)
+        self.replacement_seconds = 0 if reps <= 0 else max(5, min(120, reps))
         self.division_rule = division_rule if division_rule in ("exact", "round") else "exact"
         self.target_score = max(5, min(50, int(target_score)))
         self.replacement_order = (
@@ -164,7 +167,6 @@ class GameRoom:
         # Replacement phase state: list of (player_id, replacements_remaining)
         self.replacement_queue: list[tuple[str, int]] = []
         self.replacement_deadline: float | None = None
-        self.replacement_seconds: int = 15
         self.pending_draw_card: CardItem | None = None
         self.winner_ids: list[str] = []
         self.stats_recorded: bool = False
@@ -578,8 +580,12 @@ class GameRoom:
             pid, rem = self.replacement_queue[0]
             p = self.get_player(pid)
             if not p or not p.is_bot:
-                # Human player's turn -> start fresh 15-second replacement timer
-                self.replacement_deadline = time.time() + self.replacement_seconds
+                # Human player's turn -> start replacement timer (or None if unlimited)
+                self.replacement_deadline = (
+                    time.time() + self.replacement_seconds
+                    if self.replacement_seconds > 0
+                    else None
+                )
                 return
 
             self._bot_do_one_replacement(p)
@@ -838,6 +844,7 @@ class GameRoom:
                 "max_players": self.max_players,
                 "table_layout": self.table_layout,
                 "round_seconds": self.round_seconds,
+                "replacement_seconds": self.replacement_seconds,
                 "division_rule": self.division_rule,
                 "target_score": self.target_score,
                 "replacement_order": self.replacement_order,
@@ -978,6 +985,7 @@ class RoomManager:
                 max_players=payload.get("max_players", 4),
                 table_layout=payload.get("table_layout", "NN_OP_N"),
                 round_seconds=payload.get("round_seconds", 60),
+                replacement_seconds=payload.get("replacement_seconds", 15),
                 division_rule=payload.get("division_rule", "exact"),
                 target_score=payload.get("target_score", 15),
                 replacement_order=payload.get("replacement_order", "loser_last"),

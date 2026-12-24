@@ -179,16 +179,29 @@ class TestNumUpWebServer(unittest.TestCase):
         st, room = self._req(
             "/api/rooms",
             "POST",
-            {"name": "Relaxed Table", "max_players": 2, "round_seconds": 0},
+            {
+                "name": "Relaxed Table",
+                "max_players": 2,
+                "round_seconds": 0,
+                "replacement_seconds": 0,
+            },
             token=token,
         )
         self.assertEqual(st, 201)
         rid = room["room_id"]
         self.assertEqual(room["settings"]["round_seconds"], 0)
+        self.assertEqual(room["settings"]["replacement_seconds"], 0)
         self._req(f"/api/rooms/{rid}/add-bot", "POST", {"skill": "casual"}, token=token)
         st, room = self._req(f"/api/rooms/{rid}/start", "POST", {}, token=token)
         self.assertEqual(st, 200)
         self.assertEqual(room["phase"], "SOLVING")
+        self.assertIsNone(room["time_left"])
+        # Pass & cycle -> enter REPLACING with unlimited replacement timer (time_left is None)
+        self._req(f"/api/rooms/{rid}/submit", "POST", {"pass": True}, token=token)
+        st, room = self._req(
+            f"/api/rooms/{rid}/cycle", "POST", {"discard_card_ids": []}, token=token
+        )
+        self.assertEqual(room["phase"], "REPLACING")
         self.assertIsNone(room["time_left"])
 
     def test_replacement_timer_auto_place_and_user_stats_update(self):

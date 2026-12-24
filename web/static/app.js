@@ -307,6 +307,7 @@
         max_players: Number($('roomMaxPlayers').value),
         table_layout: $('roomLayout').value,
         round_seconds: Number($('roomTimer').value),
+        replacement_seconds: Number($('roomReplTimer').value),
         target_score: Number($('roomTargetScore').value),
         division_rule: $('roomDivision').value,
         replacement_order: $('roomReplOrder').value,
@@ -398,6 +399,7 @@
     $('lobbySettingsPills').innerHTML = `
       <span class="pill">${s.table_layout}</span>
       <span class="pill">${s.round_seconds > 0 ? `${s.round_seconds}s Clock` : 'Unlimited Timer'}</span>
+      <span class="pill">${s.replacement_seconds > 0 ? `Replace: ${s.replacement_seconds}s` : 'Replace: Unlimited'}</span>
       <span class="pill">First to ${s.target_score}</span>
       <span class="pill">Div: ${s.division_rule}</span>
       <span class="pill">${s.replacement_order === 'loser_last' ? 'Catch-Up Order' : 'Winner-Last Order'}</span>
@@ -457,12 +459,15 @@
     } catch (err) { showToast(err.message, true); }
   };
 
-  // ---- Countdown Clock (SOLVING + 15s REPLACING timer) ----
+  // ---- Countdown Clock (SOLVING + configurable REPLACING timer) ----
   function syncClock(room) {
     clearInterval(state.clockInterval);
     const box = $('hudClockBox');
     const lbl = $('hudClock');
-    if (room.phase === 'SOLVING' && room.settings.round_seconds === 0) {
+    if (
+      (room.phase === 'SOLVING' && room.settings.round_seconds === 0) ||
+      (room.phase === 'REPLACING' && room.settings.replacement_seconds === 0)
+    ) {
       box.className = 'hud-item hud-clock';
       lbl.textContent = '∞';
       return;
@@ -561,8 +566,11 @@
           : 'Keep Remaining & Refill Hand';
     } else if (room.phase === 'REPLACING') {
       const activeP = room.players.find((p) => p.player_id === room.active_replacer);
+      const replTimerTxt = room.settings.replacement_seconds > 0
+        ? `${room.settings.replacement_seconds}s timer, auto-places if time runs out`
+        : 'no timer — take your time';
       $('replaceStatusText').textContent = isMyReplace
-        ? `Your turn! (${room.active_replacements_left} replacement${room.active_replacements_left > 1 ? 's' : ''} left — 15s timer, auto-places if time runs out)`
+        ? `Your turn! (${room.active_replacements_left} replacement${room.active_replacements_left > 1 ? 's' : ''} left — ${replTimerTxt})`
         : `Waiting for ${activeP ? activeP.name : 'player'} to replace a table card…`;
       $('myReplaceControls').hidden = !isMyReplace;
 
