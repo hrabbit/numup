@@ -766,11 +766,12 @@
         : p.full_hand_delta === -1
           ? '<span class="pill pill-penalty">ALL-IN −1</span>'
           : '';
-      const distTxt = p.distance === 0 ? 'EXACT!' : (p.distance !== null ? `off by ${p.distance}` : 'no answer');
+      const timeoutBadge = p.timed_out ? '<span class="pill pill-penalty">TIME UP −1</span>' : '';
+      const distTxt = p.distance === 0 ? 'EXACT!' : (p.distance !== null ? `off by ${p.distance}` : (p.timed_out ? 'timed out' : 'no answer'));
       row.innerHTML = `
         <div><strong>${escapeHtml(p.name)}</strong> <span class="muted">(${escapeHtml(distTxt)})</span></div>
         <div style="display:flex; align-items:center; gap:0.35rem; flex-wrap:wrap; justify-content:flex-end;">
-          <code>${escapeHtml(p.equation || 'Passed')}</code> ${allInBadge} ${badge}
+          <code>${escapeHtml(p.equation || 'Passed')}</code> ${allInBadge} ${timeoutBadge} ${badge}
         </div>
       `;
       container.appendChild(row);

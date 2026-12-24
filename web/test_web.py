@@ -288,6 +288,31 @@ class TestNumUpWebServer(unittest.TestCase):
         self.assertEqual(p2.score, 0)  # Floored at 0 (not -1)
         self.assertEqual(p2.full_hand_delta, -1)
 
+    def test_equation_timeout_penalty_and_zero_floor(self):
+        from web.room_manager import GameRoom, RoomPlayer
+
+        p1 = RoomPlayer(player_id="u_1", user_id=1, name="Alice")
+        p2 = RoomPlayer(player_id="u_2", user_id=2, name="Bob")
+        p3 = RoomPlayer(player_id="u_3", user_id=3, name="Cara")
+        room = GameRoom(room_id="TIME01", name="Timeout Test", host=p1, max_players=3, target_score=15)
+        room.players.extend([p2, p3])
+        room.start_game()
+        p1.score = 3
+        p2.score = 0
+        p3.score = 2
+
+        # p3 explicitly passes (no penalty); p1 and p2 run out of time
+        room.submit_human_equation("u_3", [], pass_turn=True)
+        room.resolve_round()
+
+        self.assertTrue(p1.timed_out)
+        self.assertEqual(p1.score, 2)  # 3 - 1
+        self.assertEqual(p1.last_round_points, -1)
+        self.assertTrue(p2.timed_out)
+        self.assertEqual(p2.score, 0)  # Floored at 0
+        self.assertFalse(p3.timed_out)
+        self.assertEqual(p3.score, 2)  # Passing in time incurs no penalty
+
     def test_auth_validation_and_http_error_paths(self):
         # Invalid registration inputs
         for payload in (

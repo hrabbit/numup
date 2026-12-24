@@ -53,6 +53,7 @@ class RoomPlayer:
     last_round_points: int = 0
     used_full_hand: bool = False
     full_hand_delta: int = 0
+    timed_out: bool = False
     cycled_ready: bool = False
 
 
@@ -359,6 +360,7 @@ class GameRoom:
             p.last_round_points = 0
             p.used_full_hand = False
             p.full_hand_delta = 0
+            p.timed_out = False
             p.cycled_ready = False
         # Bots compute their solutions immediately (kept hidden until round resolves)
         for p in self.players:
@@ -411,14 +413,18 @@ class GameRoom:
             return
         self.round_deadline = None
 
-        # Any unsubmitted humans default to Passed
+        # Any unsubmitted humans ran out of time -> -1 pt penalty (floored at 0)
         for p in self.players:
             if not p.submitted:
                 p.submitted = True
+                p.timed_out = True
                 p.submission_cards = []
                 p.submission_equation = "Time Up"
                 p.submission_value = None
                 p.submission_distance = None
+                p.score = max(0, p.score - 1)
+                p.last_round_points -= 1
+                self._log(f"{p.name} ran out of time (−1 pt)!")
 
         valid_dists = sorted(
             set(p.submission_distance for p in self.players if p.submission_distance is not None)
@@ -820,6 +826,7 @@ class GameRoom:
                     "last_round_points": p.last_round_points,
                     "used_full_hand": p.used_full_hand,
                     "full_hand_delta": p.full_hand_delta,
+                    "timed_out": p.timed_out,
                     "equation": p.submission_equation if (reveal_equations or is_self) else None,
                     "value": p.submission_value if (reveal_equations or is_self) else None,
                     "distance": p.submission_distance if (reveal_equations or is_self) else None,
