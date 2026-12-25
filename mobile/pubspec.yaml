@@ -11,7 +11,7 @@ dependencies:
     sdk: flutter
   cupertino_icons: ^1.0.8
   web_socket_channel: ^3.0.1
-  bonsoir: ^5.1.10
+  bonsoir: ^7.1.6
   qr_flutter: ^4.1.0
   audioplayers: ^6.1.0
   wakelock_plus: ^1.2.8

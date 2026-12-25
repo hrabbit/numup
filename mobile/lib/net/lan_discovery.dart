@@ -1,4 +1,4 @@
-/// Cross-platform mDNS / Bonjour LAN room discovery & advertising via bonsoir.
+// Cross-platform mDNS / Bonjour LAN room discovery & advertising via bonsoir 7.x.
 
 import 'dart:async';
 
@@ -41,31 +41,32 @@ class LanDiscoveryService {
     await stopBrowsing();
     try {
       final disc = BonsoirDiscovery(type: kNumUpMdnsType);
-      await disc.ready;
+      await disc.initialize();
       disc.eventStream?.listen((event) {
-        final svc = event.service;
-        if (svc == null) return;
-        if (event.type == BonsoirDiscoveryEventType.discoveryServiceFound) {
-          svc.resolve(disc.serviceResolver);
-        } else if (event.type == BonsoirDiscoveryEventType.discoveryServiceResolved) {
-          final resolved = svc as ResolvedBonsoirService;
-          final host = resolved.host;
-          if (host != null && host.isNotEmpty) {
-            final attrs = resolved.attributes;
-            _rooms[resolved.name] = DiscoveredLanRoom(
-              id: resolved.name,
-              name: attrs['roomName'] ?? resolved.name,
-              host: host,
-              port: resolved.port,
-              players: int.tryParse(attrs['players'] ?? '1') ?? 1,
-              maxPlayers: int.tryParse(attrs['maxPlayers'] ?? '4') ?? 4,
-              layout: attrs['layout'] ?? 'NN op N',
-            );
+        switch (event) {
+          case BonsoirDiscoveryServiceFoundEvent():
+            event.service.resolve(disc.serviceResolver);
+          case BonsoirDiscoveryServiceResolvedEvent():
+            final svc = event.service;
+            final attrs = svc.attributes;
+            final host = svc.hostname ?? attrs['ip'];
+            if (host != null && host.isNotEmpty) {
+              _rooms[svc.name] = DiscoveredLanRoom(
+                id: svc.name,
+                name: attrs['roomName'] ?? svc.name,
+                host: host,
+                port: svc.port,
+                players: int.tryParse(attrs['players'] ?? '1') ?? 1,
+                maxPlayers: int.tryParse(attrs['maxPlayers'] ?? '4') ?? 4,
+                layout: attrs['layout'] ?? 'NN op N',
+              );
+              _roomsController.add(currentRooms);
+            }
+          case BonsoirDiscoveryServiceLostEvent():
+            _rooms.remove(event.service.name);
             _roomsController.add(currentRooms);
-          }
-        } else if (event.type == BonsoirDiscoveryEventType.discoveryServiceLost) {
-          _rooms.remove(svc.name);
-          _roomsController.add(currentRooms);
+          default:
+            break;
         }
       });
       await disc.start();
@@ -104,7 +105,7 @@ class LanDiscoveryService {
         },
       );
       final bcast = BonsoirBroadcast(service: service);
-      await bcast.ready;
+      await bcast.initialize();
       await bcast.start();
       _broadcast = bcast;
     } catch (_) {
