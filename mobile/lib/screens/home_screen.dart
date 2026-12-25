@@ -170,26 +170,34 @@ class _HomeScreenState extends State<HomeScreen> {
       context: context,
       backgroundColor: NumUpColors.surface,
       isScrollControlled: true,
-      builder: (_) => const Padding(
-        padding: EdgeInsets.all(20),
-        child: SingleChildScrollView(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Text('How to Play NumUp', style: TextStyle(fontSize: 20, fontWeight: FontWeight.w800)),
-              SizedBox(height: 12),
-              Text('• Hand: Always 4 Number cards (0–9) + 2 Operator cards (+, −, ×, ÷).'),
-              SizedBox(height: 6),
-              Text('• Solve Simultaneously: Build an equation (≥1 operator, strict BODMAS/PEMDAS, negatives allowed, adjacent digits form compound numbers) closest to the Table Target.'),
-              SizedBox(height: 6),
-              Text('• Scoring (First to 15): Exact = +3 pts • Closest = +1 pt • All-In (all 6 cards) = +1 bonus if you win / −1 pt if you miss • Time Up = −1 pt (all scores floor at 0).'),
-              SizedBox(height: 6),
-              Text('• Optional Discard: Discard up to 1 unused Number & 1 unused Operator before drawing back up to 4N/2O.'),
-              SizedBox(height: 6),
-              Text('• Table Replace: Winners go first (2 cards on Exact), furthest-from-target goes last (catch-up!). Draw face-up and cover a matching slot.'),
-              SizedBox(height: 16),
-            ],
+      useSafeArea: true,
+      showDragHandle: true,
+      builder: (ctx) => SafeArea(
+        top: false,
+        child: ConstrainedBox(
+          constraints: BoxConstraints(
+            maxHeight: MediaQuery.of(ctx).size.height * 0.72,
+          ),
+          child: const SingleChildScrollView(
+            padding: EdgeInsets.fromLTRB(20, 4, 20, 28),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Text('How to Play NumUp', style: TextStyle(fontSize: 20, fontWeight: FontWeight.w800)),
+                SizedBox(height: 12),
+                Text('• Hand: Always 4 Number cards (0–9) + 2 Operator cards (+, −, ×, ÷).'),
+                SizedBox(height: 6),
+                Text('• Solve Simultaneously: Build an equation (≥1 operator, strict BODMAS/PEMDAS, negatives allowed, adjacent digits form compound numbers) closest to the Table Target.'),
+                SizedBox(height: 6),
+                Text('• Scoring (First to 15): Exact = +3 pts • Closest = +1 pt • All-In (all 6 cards) = +1 bonus if you win / −1 pt if you miss • Time Up = −1 pt (all scores floor at 0).'),
+                SizedBox(height: 6),
+                Text('• Optional Discard: Discard up to 1 unused Number & 1 unused Operator before drawing back up to 4N/2O.'),
+                SizedBox(height: 6),
+                Text('• Table Replace: Winners go first (2 cards on Exact), furthest-from-target goes last (catch-up!). Draw face-up and cover a matching slot.'),
+                SizedBox(height: 8),
+              ],
+            ),
           ),
         ),
       ),
@@ -200,31 +208,38 @@ class _HomeScreenState extends State<HomeScreen> {
     showModalBottomSheet(
       context: context,
       backgroundColor: NumUpColors.surface,
-      builder: (_) => ListenableBuilder(
-        listenable: widget.profile,
-        builder: (_, __) => Padding(
-          padding: const EdgeInsets.all(20),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              const Text('Audio & Haptics', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800)),
-              SwitchListTile(
-                title: const Text('Sound Effects'),
-                value: widget.profile.soundEnabled,
-                onChanged: (v) {
-                  widget.profile.setSound(v);
-                  widget.sound.soundEnabled = v;
-                },
-              ),
-              SwitchListTile(
-                title: const Text('Haptic Feedback'),
-                value: widget.profile.hapticsEnabled,
-                onChanged: (v) {
-                  widget.profile.setHaptics(v);
-                  widget.sound.hapticsEnabled = v;
-                },
-              ),
-            ],
+      isScrollControlled: true,
+      useSafeArea: true,
+      showDragHandle: true,
+      builder: (_) => SafeArea(
+        top: false,
+        child: ListenableBuilder(
+          listenable: widget.profile,
+          builder: (_, __) => SingleChildScrollView(
+            padding: const EdgeInsets.fromLTRB(20, 4, 20, 28),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                const Text('Audio & Haptics', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800)),
+                const SizedBox(height: 8),
+                SwitchListTile(
+                  title: const Text('Sound Effects'),
+                  value: widget.profile.soundEnabled,
+                  onChanged: (v) {
+                    widget.profile.setSound(v);
+                    widget.sound.soundEnabled = v;
+                  },
+                ),
+                SwitchListTile(
+                  title: const Text('Haptic Feedback'),
+                  value: widget.profile.hapticsEnabled,
+                  onChanged: (v) {
+                    widget.profile.setHaptics(v);
+                    widget.sound.hapticsEnabled = v;
+                  },
+                ),
+              ],
+            ),
           ),
         ),
       ),
@@ -236,264 +251,274 @@ class _HomeScreenState extends State<HomeScreen> {
     return Container(
       decoration: numUpTableBackground(),
       child: SafeArea(
-        child: Center(
-          child: ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 460),
-            child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
-              child: Column(
-                children: [
-                  const SizedBox(height: 8),
-                  // NumUp Logo
-                  Container(
-                    padding: const EdgeInsets.all(10),
+        child: LayoutBuilder(
+          builder: (context, constraints) {
+            final compact = constraints.maxHeight < 580;
+            final nearbyWidget = _nearby.isEmpty
+                ? Container(
+                    width: double.infinity,
+                    alignment: Alignment.center,
+                    padding: const EdgeInsets.all(14),
                     decoration: BoxDecoration(
-                      color: Colors.white,
-                      borderRadius: BorderRadius.circular(20),
-                      boxShadow: [
-                        BoxShadow(
-                          color: NumUpColors.sky.withValues(alpha: 0.22),
-                          blurRadius: 24,
-                        ),
-                      ],
+                      color: NumUpColors.surface.withValues(alpha: 0.55),
+                      borderRadius: BorderRadius.circular(12),
+                      border: Border.all(color: NumUpColors.border),
                     ),
-                    child: Image.asset(
-                      'assets/images/numup_logo.png',
-                      height: 86,
-                      errorBuilder: (_, __, ___) => const Text(
-                        'NumUp',
-                        style: TextStyle(
-                          fontSize: 32,
-                          fontWeight: FontWeight.w900,
-                          color: NumUpColors.bgDeep,
-                        ),
-                      ),
+                    child: const Text(
+                      'Scanning local Wi-Fi for hosted NumUp tables…',
+                      style: TextStyle(color: NumUpColors.muted, fontSize: 13),
                     ),
-                  ),
-                  const SizedBox(height: 18),
-
-                  // Player Profile Card
-                  ListenableBuilder(
-                    listenable: widget.profile,
-                    builder: (_, __) => InkWell(
-                      onTap: _editNameDialog,
-                      borderRadius: BorderRadius.circular(14),
-                      child: Container(
-                        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+                  )
+                : ListView.separated(
+                    shrinkWrap: compact,
+                    physics: compact ? const NeverScrollableScrollPhysics() : null,
+                    itemCount: _nearby.length,
+                    separatorBuilder: (_, __) => const SizedBox(height: 8),
+                    itemBuilder: (_, idx) {
+                      final r = _nearby[idx];
+                      return Container(
+                        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
                         decoration: BoxDecoration(
                           color: NumUpColors.surface,
-                          borderRadius: BorderRadius.circular(14),
+                          borderRadius: BorderRadius.circular(12),
                           border: Border.all(color: NumUpColors.border),
                         ),
                         child: Row(
                           children: [
-                            const CircleAvatar(
-                              backgroundColor: NumUpColors.skyDark,
-                              child: Icon(Icons.person, color: Colors.white),
-                            ),
-                            const SizedBox(width: 12),
                             Expanded(
-                              child: Row(
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
                                 children: [
-                                  Flexible(
-                                    child: Text(
-                                      widget.profile.playerName,
-                                      style: const TextStyle(
-                                        fontSize: 17,
-                                        fontWeight: FontWeight.w700,
-                                      ),
-                                      overflow: TextOverflow.ellipsis,
-                                    ),
+                                  Text(r.name, style: const TextStyle(fontWeight: FontWeight.w700)),
+                                  Text(
+                                    '${r.players}/${r.maxPlayers} Players • ${r.layout}',
+                                    style: const TextStyle(color: NumUpColors.muted, fontSize: 12),
                                   ),
-                                  const SizedBox(width: 6),
-                                  const Icon(Icons.edit, size: 15, color: NumUpColors.muted),
                                 ],
                               ),
                             ),
-                            Container(
-                              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-                              decoration: BoxDecoration(
-                                color: NumUpColors.bgDeep,
-                                borderRadius: BorderRadius.circular(999),
-                                border: Border.all(color: NumUpColors.emerald.withValues(alpha: 0.5)),
+                            FilledButton(
+                              style: FilledButton.styleFrom(
+                                backgroundColor: NumUpColors.sky,
+                                foregroundColor: NumUpColors.bgDeep,
                               ),
-                              child: Text(
-                                '${widget.profile.gamesWon}W / ${widget.profile.gamesPlayed}G',
-                                style: const TextStyle(
-                                  color: NumUpColors.emerald,
-                                  fontWeight: FontWeight.w700,
-                                  fontSize: 13,
-                                ),
-                              ),
+                              onPressed: () => _connectLan(r.host, r.port),
+                              child: const Text('Join'),
                             ),
                           ],
                         ),
-                      ),
-                    ),
-                  ),
-                  const SizedBox(height: 16),
+                      );
+                    },
+                  );
 
-                  // Primary Action Buttons
-                  SizedBox(
-                    width: double.infinity,
-                    height: 52,
-                    child: FilledButton.icon(
-                      style: FilledButton.styleFrom(
-                        backgroundColor: NumUpColors.sky,
-                        foregroundColor: NumUpColors.bgDeep,
-                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-                      ),
-                      onPressed: () {
-                        widget.sound.cardSnap();
-                        widget.session.hostLanRoom(
-                          playerName: widget.profile.playerName,
-                          roomName: "${widget.profile.playerName}'s Table",
-                          discovery: widget.discovery,
-                        );
-                      },
-                      icon: const Icon(Icons.add_circle_outline),
-                      label: const Text('HOST LAN GAME', style: TextStyle(fontWeight: FontWeight.w800, fontSize: 15)),
-                    ),
-                  ),
-                  const SizedBox(height: 10),
-                  SizedBox(
-                    width: double.infinity,
-                    height: 50,
-                    child: OutlinedButton.icon(
-                      style: OutlinedButton.styleFrom(
-                        backgroundColor: NumUpColors.surface,
-                        foregroundColor: NumUpColors.text,
-                        side: const BorderSide(color: NumUpColors.border),
-                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-                      ),
-                      onPressed: _joinManualDialog,
-                      icon: const Icon(Icons.wifi_find, color: NumUpColors.sky),
-                      label: const Text('JOIN LAN GAME', style: TextStyle(fontWeight: FontWeight.w700, fontSize: 15)),
-                    ),
-                  ),
-                  const SizedBox(height: 10),
-                  SizedBox(
-                    width: double.infinity,
-                    height: 50,
-                    child: OutlinedButton.icon(
-                      style: OutlinedButton.styleFrom(
-                        backgroundColor: NumUpColors.emeraldDark.withValues(alpha: 0.2),
-                        foregroundColor: NumUpColors.emerald,
-                        side: BorderSide(color: NumUpColors.emerald.withValues(alpha: 0.5)),
-                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-                      ),
-                      onPressed: () {
-                        widget.sound.cardSnap();
-                        widget.session.startSolo(playerName: widget.profile.playerName);
-                      },
-                      icon: const Icon(Icons.smart_toy_outlined),
-                      label: const Text('SOLO VS BOTS', style: TextStyle(fontWeight: FontWeight.w800, fontSize: 15)),
-                    ),
-                  ),
-                  const SizedBox(height: 18),
-
-                  // Nearby Games on Wi-Fi (mDNS)
-                  Row(
+            final content = Center(
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(maxWidth: 460),
+                child: Padding(
+                  padding: const EdgeInsets.fromLTRB(20, 12, 20, 16),
+                  child: Column(
+                    mainAxisSize: compact ? MainAxisSize.min : MainAxisSize.max,
                     children: [
-                      const Text(
-                        'NEARBY GAMES ON WI-FI',
-                        style: TextStyle(
-                          fontSize: 12,
-                          fontWeight: FontWeight.w700,
-                          letterSpacing: 1.0,
-                          color: NumUpColors.muted,
-                        ),
-                      ),
-                      const SizedBox(width: 8),
+                      const SizedBox(height: 8),
+                      // NumUp Logo
                       Container(
-                        width: 8,
-                        height: 8,
-                        decoration: const BoxDecoration(
-                          color: NumUpColors.sky,
-                          shape: BoxShape.circle,
+                        padding: const EdgeInsets.all(10),
+                        decoration: BoxDecoration(
+                          color: Colors.white,
+                          borderRadius: BorderRadius.circular(20),
+                          boxShadow: [
+                            BoxShadow(
+                              color: NumUpColors.sky.withValues(alpha: 0.22),
+                              blurRadius: 24,
+                            ),
+                          ],
+                        ),
+                        child: Image.asset(
+                          'assets/images/numup_logo.png',
+                          height: compact ? 64 : 86,
+                          errorBuilder: (_, __, ___) => const Text(
+                            'NumUp',
+                            style: TextStyle(
+                              fontSize: 32,
+                              fontWeight: FontWeight.w900,
+                              color: NumUpColors.bgDeep,
+                            ),
+                          ),
                         ),
                       ),
-                    ],
-                  ),
-                  const SizedBox(height: 8),
-                  Expanded(
-                    child: _nearby.isEmpty
-                        ? Container(
-                            width: double.infinity,
-                            alignment: Alignment.center,
-                            padding: const EdgeInsets.all(14),
+                      const SizedBox(height: 18),
+
+                      // Player Profile Card
+                      ListenableBuilder(
+                        listenable: widget.profile,
+                        builder: (_, __) => InkWell(
+                          onTap: _editNameDialog,
+                          borderRadius: BorderRadius.circular(14),
+                          child: Container(
+                            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
                             decoration: BoxDecoration(
-                              color: NumUpColors.surface.withValues(alpha: 0.55),
-                              borderRadius: BorderRadius.circular(12),
+                              color: NumUpColors.surface,
+                              borderRadius: BorderRadius.circular(14),
                               border: Border.all(color: NumUpColors.border),
                             ),
-                            child: const Text(
-                              'Scanning local Wi-Fi for hosted NumUp tables…',
-                              style: TextStyle(color: NumUpColors.muted, fontSize: 13),
-                            ),
-                          )
-                        : ListView.separated(
-                            itemCount: _nearby.length,
-                            separatorBuilder: (_, __) => const SizedBox(height: 8),
-                            itemBuilder: (_, idx) {
-                              final r = _nearby[idx];
-                              return Container(
-                                padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
-                                decoration: BoxDecoration(
-                                  color: NumUpColors.surface,
-                                  borderRadius: BorderRadius.circular(12),
-                                  border: Border.all(color: NumUpColors.border),
+                            child: Row(
+                              children: [
+                                const CircleAvatar(
+                                  backgroundColor: NumUpColors.skyDark,
+                                  child: Icon(Icons.person, color: Colors.white),
                                 ),
-                                child: Row(
-                                  children: [
-                                    Expanded(
-                                      child: Column(
-                                        crossAxisAlignment: CrossAxisAlignment.start,
-                                        children: [
-                                          Text(r.name, style: const TextStyle(fontWeight: FontWeight.w700)),
-                                          Text(
-                                            '${r.players}/${r.maxPlayers} Players • ${r.layout}',
-                                            style: const TextStyle(color: NumUpColors.muted, fontSize: 12),
+                                const SizedBox(width: 12),
+                                Expanded(
+                                  child: Row(
+                                    children: [
+                                      Flexible(
+                                        child: Text(
+                                          widget.profile.playerName,
+                                          style: const TextStyle(
+                                            fontSize: 17,
+                                            fontWeight: FontWeight.w700,
                                           ),
-                                        ],
+                                          overflow: TextOverflow.ellipsis,
+                                        ),
                                       ),
-                                    ),
-                                    FilledButton(
-                                      style: FilledButton.styleFrom(
-                                        backgroundColor: NumUpColors.sky,
-                                        foregroundColor: NumUpColors.bgDeep,
-                                      ),
-                                      onPressed: () => _connectLan(r.host, r.port),
-                                      child: const Text('Join'),
-                                    ),
-                                  ],
+                                      const SizedBox(width: 6),
+                                      const Icon(Icons.edit, size: 15, color: NumUpColors.muted),
+                                    ],
+                                  ),
                                 ),
-                              );
-                            },
+                                Container(
+                                  padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                                  decoration: BoxDecoration(
+                                    color: NumUpColors.bgDeep,
+                                    borderRadius: BorderRadius.circular(999),
+                                    border: Border.all(color: NumUpColors.emerald.withValues(alpha: 0.5)),
+                                  ),
+                                  child: Text(
+                                    '${widget.profile.gamesWon}W / ${widget.profile.gamesPlayed}G',
+                                    style: const TextStyle(
+                                      color: NumUpColors.emerald,
+                                      fontWeight: FontWeight.w700,
+                                      fontSize: 13,
+                                    ),
+                                  ),
+                                ),
+                              ],
+                            ),
                           ),
-                  ),
-
-                  // Bottom Bar (Rules & Settings)
-                  const Divider(color: NumUpColors.border, height: 18),
-                  Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceEvenly,
-                    children: [
-                      TextButton.icon(
-                        onPressed: _showRulesSheet,
-                        icon: const Icon(Icons.menu_book_outlined, size: 18),
-                        label: const Text('Rules'),
+                        ),
                       ),
-                      TextButton.icon(
-                        onPressed: _showSettingsSheet,
-                        icon: const Icon(Icons.settings_outlined, size: 18),
-                        label: const Text('Settings / Sound'),
+                      const SizedBox(height: 16),
+
+                      // Primary Action Buttons
+                      SizedBox(
+                        width: double.infinity,
+                        height: 52,
+                        child: FilledButton.icon(
+                          style: FilledButton.styleFrom(
+                            backgroundColor: NumUpColors.sky,
+                            foregroundColor: NumUpColors.bgDeep,
+                            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                          ),
+                          onPressed: () {
+                            widget.sound.cardSnap();
+                            widget.session.hostLanRoom(
+                              playerName: widget.profile.playerName,
+                              roomName: "${widget.profile.playerName}'s Table",
+                              discovery: widget.discovery,
+                            );
+                          },
+                          icon: const Icon(Icons.add_circle_outline),
+                          label: const Text('HOST LAN GAME', style: TextStyle(fontWeight: FontWeight.w800, fontSize: 15)),
+                        ),
+                      ),
+                      const SizedBox(height: 10),
+                      SizedBox(
+                        width: double.infinity,
+                        height: 50,
+                        child: OutlinedButton.icon(
+                          style: OutlinedButton.styleFrom(
+                            backgroundColor: NumUpColors.surface,
+                            foregroundColor: NumUpColors.text,
+                            side: const BorderSide(color: NumUpColors.border),
+                            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                          ),
+                          onPressed: _joinManualDialog,
+                          icon: const Icon(Icons.wifi_find, color: NumUpColors.sky),
+                          label: const Text('JOIN LAN GAME', style: TextStyle(fontWeight: FontWeight.w700, fontSize: 15)),
+                        ),
+                      ),
+                      const SizedBox(height: 10),
+                      SizedBox(
+                        width: double.infinity,
+                        height: 50,
+                        child: OutlinedButton.icon(
+                          style: OutlinedButton.styleFrom(
+                            backgroundColor: NumUpColors.emeraldDark.withValues(alpha: 0.2),
+                            foregroundColor: NumUpColors.emerald,
+                            side: BorderSide(color: NumUpColors.emerald.withValues(alpha: 0.5)),
+                            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                          ),
+                          onPressed: () {
+                            widget.sound.cardSnap();
+                            widget.session.startSolo(playerName: widget.profile.playerName);
+                          },
+                          icon: const Icon(Icons.smart_toy_outlined),
+                          label: const Text('SOLO VS BOTS', style: TextStyle(fontWeight: FontWeight.w800, fontSize: 15)),
+                        ),
+                      ),
+                      const SizedBox(height: 18),
+
+                      // Nearby Games on Wi-Fi (mDNS)
+                      Row(
+                        children: [
+                          const Text(
+                            'NEARBY GAMES ON WI-FI',
+                            style: TextStyle(
+                              fontSize: 12,
+                              fontWeight: FontWeight.w700,
+                              letterSpacing: 1.0,
+                              color: NumUpColors.muted,
+                            ),
+                          ),
+                          const SizedBox(width: 8),
+                          Container(
+                            width: 8,
+                            height: 8,
+                            decoration: const BoxDecoration(
+                              color: NumUpColors.sky,
+                              shape: BoxShape.circle,
+                            ),
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: 8),
+                      if (compact) nearbyWidget else Expanded(child: nearbyWidget),
+
+                      // Bottom Bar (Rules & Settings)
+                      const Divider(color: NumUpColors.border, height: 18),
+                      Row(
+                        mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+                        children: [
+                          TextButton.icon(
+                            onPressed: _showRulesSheet,
+                            icon: const Icon(Icons.menu_book_outlined, size: 18),
+                            label: const Text('Rules'),
+                          ),
+                          TextButton.icon(
+                            onPressed: _showSettingsSheet,
+                            icon: const Icon(Icons.settings_outlined, size: 18),
+                            label: const Text('Settings / Sound'),
+                          ),
+                        ],
                       ),
                     ],
                   ),
-                ],
+                ),
               ),
-            ),
-          ),
+            );
+
+            return compact ? SingleChildScrollView(child: content) : content;
+          },
         ),
       ),
     );
