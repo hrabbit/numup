@@ -6,7 +6,7 @@
 
 <p align="center">
   <strong>A fast-paced, simultaneous-play 2–6 player math card game for families, classrooms, and tabletop nights.</strong><br/>
-  Includes a Monte Carlo game-balance simulator, interactive HTML balance reports, printable A4 card decks, a playtest rulebook, and a playable multiplayer Web UI with AI bots.
+  Includes a Monte Carlo game-balance simulator, interactive HTML balance reports, printable A4 card decks, a playtest rulebook, a playable multiplayer Web UI, and a native **Flutter mobile & desktop app** (Android, iOS, macOS, Windows, Linux) with LAN multiplayer & AI bots.
 </p>
 
 ---
@@ -68,7 +68,33 @@ Then open **`http://localhost:8080`** in your browser.
 
 ---
 
-### 2. Run the Balance Simulator & Reports
+### 2. Run or Build the Mobile & Desktop App (Flutter)
+
+The [`mobile/`](mobile/README.md) directory contains a native **Flutter** client for **Android**, **iOS**, **macOS**, **Windows**, and **Linux** with full NumUp rule parity:
+
+- **Solo vs. Bots & LAN Multiplayer**: Embedded host-authoritative WebSocket server on the host device, automatic Wi-Fi discovery (mDNS/Bonjour), in-app QR code scanner, manual IP:Port join, 5-second heartbeat with automatic AI takeover on disconnect, and 4 configurable AI bot tiers (`Rookie`, `Casual`, `Sharp`, `Expert`).
+- **Portrait & Landscape Play Modes**: Zero-scroll portrait play stack (`SafeArea`-protected sheets) and an automatic 2-column landscape layout (**70% Left Play Stack | 30% Right Always-Visible Scoreboard**), plus sound effects, haptics, card flip animations, and confetti.
+
+```bash
+cd mobile
+flutter pub get
+
+# Run locally on a connected device or desktop target
+flutter run -d android   # or: linux / windows / macos / ios
+
+# Build a release Android APK (mobile/build/app/outputs/flutter-apk/app-release.apk)
+flutter build apk --release
+
+# Run static analysis and all unit, LAN WebSocket, and Portrait/Landscape UI tests
+flutter analyze && flutter test -r expanded
+```
+
+**Automated Multi-Platform Builds (GitHub Actions):**
+[`.github/workflows/build-mobile.yml`](.github/workflows/build-mobile.yml) automatically builds and uploads release artifacts for all 5 platforms (**Android APK**, **Linux x64**, **Windows x64**, **macOS `.app`**, and **iOS unsigned `.ipa`**) on pushes and manual runs, and attaches all 5 archives to a GitHub Release whenever a `v*` tag is pushed. See [`mobile/README.md`](mobile/README.md) for full details.
+
+---
+
+### 3. Run the Balance Simulator & Reports
 
 The Monte Carlo simulator evaluates game pacing, exact-hit rates, mental-math target distributions, lead changes, mixed-skill win parity, and team modes across 2–6 players:
 
@@ -91,7 +117,7 @@ python3 -m http.server -d reports 8000
 
 ---
 
-### 3. Regenerate Printable Card PDFs
+### 4. Regenerate Printable Card PDFs
 
 ```bash
 pip install -r requirements.txt
@@ -102,7 +128,7 @@ This rebuilds both `reports/numup_cards_a4_compact.pdf` and `reports/numup_cards
 
 ---
 
-### 4. Run Linting & Tests (≥90% Coverage)
+### 5. Run Linting & Tests (≥90% Coverage)
 
 ```bash
 # Lint with ruff
@@ -125,6 +151,16 @@ numup/
 ├── RULEBOOK.md                     # Official Playtest Rulebook (Markdown)
 ├── LICENSE.md                      # GNU General Public License v3.0 (GPLv3)
 ├── requirements.txt                # Optional dependencies for PDF/asset generation
+├── .github/workflows/
+│   ├── tests.yml                   # Python lint/security/coverage + Flutter test CI
+│   ├── build-mobile.yml            # 5-platform Flutter builds (Android, Linux, Windows, macOS, iOS)
+│   └── wiki.yml                    # Auto-syncs documentation to GitHub Wiki
+├── mobile/                         # Native Flutter app (Android, iOS, macOS, Windows, Linux)
+│   ├── README.md                   # Mobile & desktop build/run guide
+│   ├── lib/core/                   # Pure Dart BODMAS solver, game engine & versioning
+│   ├── lib/net/                    # Host WebSocket server, mDNS discovery & session state
+│   ├── lib/screens/                # Home, Lobby, Active Play (Portrait & Landscape), QR Scanner
+│   └── test/numup_test.dart        # Engine, LAN WebSocket, version sync & UI widget tests
 ├── reports/
 │   ├── assets/
 │   │   ├── numup_logo.png          # Full-color transparent NumUp logo

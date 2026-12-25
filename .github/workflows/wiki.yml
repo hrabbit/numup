@@ -7,6 +7,7 @@ on:
       - "README.md"
       - "RULEBOOK.md"
       - "DESIGN_SPEC.md"
+      - "mobile/README.md"
       - "reports/baseline_results.json"
       - "reports/tuning_v2_results.json"
       - "simulation/generate_wiki.py"
