@@ -19,8 +19,6 @@ class LobbyScreen extends StatefulWidget {
 }
 
 class _LobbyScreenState extends State<LobbyScreen> {
-  BotSkill _selectedBotSkill = BotSkill.casual;
-
   void _showQrDialog(GameStateSnapshot snap) {
     final uri = widget.session.qrJoinUri;
     showDialog(
@@ -190,7 +188,7 @@ class _LobbyScreenState extends State<LobbyScreen> {
                           );
                         }
 
-                        // Open Seat
+                        // Open Seat with inline Bot Skill picker
                         return Container(
                           padding: const EdgeInsets.all(8),
                           decoration: BoxDecoration(
@@ -204,12 +202,43 @@ class _LobbyScreenState extends State<LobbyScreen> {
                               const Text('+ Open Seat', style: TextStyle(color: NumUpColors.muted, fontSize: 12)),
                               if (isHost) ...[
                                 const SizedBox(height: 6),
-                                FilledButton.tonal(
-                                  onPressed: () {
+                                PopupMenuButton<BotSkill>(
+                                  color: NumUpColors.surfaceAlt,
+                                  onSelected: (skill) {
                                     widget.sound.cardSnap();
-                                    widget.session.addBot(_selectedBotSkill);
+                                    widget.session.addBot(skill);
                                   },
-                                  child: Text('+ Add ${_selectedBotSkill.name}', style: const TextStyle(fontSize: 12)),
+                                  itemBuilder: (_) => BotSkill.values
+                                      .map((sk) => PopupMenuItem<BotSkill>(
+                                            value: sk,
+                                            child: Row(
+                                              children: [
+                                                const Icon(Icons.smart_toy, size: 16, color: NumUpColors.sky),
+                                                const SizedBox(width: 8),
+                                                Text(botSkillLabel(sk)),
+                                              ],
+                                            ),
+                                          ))
+                                      .toList(),
+                                  child: Container(
+                                    padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+                                    decoration: BoxDecoration(
+                                      color: NumUpColors.surfaceAlt,
+                                      borderRadius: BorderRadius.circular(999),
+                                      border: Border.all(color: NumUpColors.sky.withValues(alpha: 0.6)),
+                                    ),
+                                    child: const Row(
+                                      mainAxisSize: MainAxisSize.min,
+                                      children: [
+                                        Text(
+                                          '+ Add Bot',
+                                          style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: NumUpColors.sky),
+                                        ),
+                                        SizedBox(width: 2),
+                                        Icon(Icons.arrow_drop_down, size: 18, color: NumUpColors.sky),
+                                      ],
+                                    ),
+                                  ),
                                 ),
                               ],
                             ],
@@ -232,27 +261,7 @@ class _LobbyScreenState extends State<LobbyScreen> {
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          Row(
-                            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                            children: [
-                              const Text('Table Settings', style: TextStyle(fontWeight: FontWeight.w800)),
-                              DropdownButton<BotSkill>(
-                                value: _selectedBotSkill,
-                                isDense: true,
-                                dropdownColor: NumUpColors.surfaceAlt,
-                                underline: const SizedBox.shrink(),
-                                items: BotSkill.values
-                                    .map((sk) => DropdownMenuItem(
-                                          value: sk,
-                                          child: Text('Bot: ${botSkillLabel(sk)}', style: const TextStyle(fontSize: 12)),
-                                        ))
-                                    .toList(),
-                                onChanged: (v) {
-                                  if (v != null) setState(() => _selectedBotSkill = v);
-                                },
-                              ),
-                            ],
-                          ),
+                          const Text('Table Settings', style: TextStyle(fontWeight: FontWeight.w800)),
                           const SizedBox(height: 8),
                           Row(
                             children: [
