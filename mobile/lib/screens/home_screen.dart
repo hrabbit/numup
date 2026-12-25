@@ -49,6 +49,8 @@ class _HomeScreenState extends State<HomeScreen> {
           controller: ctrl,
           autofocus: true,
           maxLength: 20,
+          textInputAction: TextInputAction.done,
+          onSubmitted: (_) => Navigator.pop(ctx, true),
           decoration: const InputDecoration(hintText: 'Enter your name'),
         ),
         actions: [
@@ -84,6 +86,8 @@ class _HomeScreenState extends State<HomeScreen> {
             TextField(
               controller: portCtrl,
               keyboardType: TextInputType.number,
+              textInputAction: TextInputAction.done,
+              onSubmitted: (_) => Navigator.pop(ctx, true),
               decoration: const InputDecoration(
                 labelText: 'Port',
                 hintText: 'Shown on Host QR screen',
