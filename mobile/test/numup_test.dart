@@ -205,5 +205,43 @@ void main() {
 
       await tester.runAsync(() => session.leave());
     });
+
+    testWidgets('Landscape phone (667x375) shows Play Stack + Right Scoreboard with zero overflow', (tester) async {
+      SharedPreferences.setMockInitialValues({});
+      tester.view.physicalSize = const Size(667, 375);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(tester.view.resetPhysicalSize);
+
+      final profile = ProfileService();
+      final sound = SoundService()
+        ..soundEnabled = false
+        ..hapticsEnabled = false;
+      final session = GameSession();
+      await tester.runAsync(() async {
+        await session.startSolo(
+          playerName: 'Alice',
+          settings: const GameSettings(roundSeconds: 0, replacementSeconds: 0),
+        );
+        session.startGame();
+      });
+
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: buildNumUpTheme(),
+          home: Scaffold(
+            body: GameScreen(session: session, sound: sound, profile: profile),
+          ),
+        ),
+      );
+      await tester.pump(const Duration(milliseconds: 200));
+
+      expect(find.text('🏆 SCORES'), findsOneWidget);
+      expect(find.text('TABLE'), findsOneWidget);
+      expect(find.text('HAND'), findsOneWidget);
+      expect(find.text('Lock In'), findsOneWidget);
+      expect(tester.takeException(), isNull);
+
+      await tester.runAsync(() => session.leave());
+    });
   });
 }

@@ -150,42 +150,184 @@ class _GameScreenState extends State<GameScreen> {
     showModalBottomSheet(
       context: context,
       backgroundColor: NumUpColors.surface,
-      builder: (_) => Padding(
-        padding: const EdgeInsets.all(16),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Text(
-              'Scoreboard (First to ${snap.settings.targetScore})',
-              style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w800),
+      isScrollControlled: true,
+      builder: (_) => SafeArea(
+        top: false,
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(16, 16, 16, 24),
+          child: ConstrainedBox(
+            constraints: BoxConstraints(
+              maxHeight: MediaQuery.of(context).size.height * 0.65,
             ),
-            const SizedBox(height: 12),
-            for (final p in sorted)
-              Padding(
-                padding: const EdgeInsets.only(bottom: 8),
-                child: Column(
-                  children: [
-                    Row(
-                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Text(
+                  'Scoreboard (First to ${snap.settings.targetScore})',
+                  style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w800),
+                ),
+                const SizedBox(height: 12),
+                Flexible(
+                  child: SingleChildScrollView(
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
                       children: [
-                        Text(
-                          '${p.name}${p.isBot ? ' (${botSkillLabel(p.skill)})' : ''}',
-                          style: const TextStyle(fontWeight: FontWeight.w700),
-                        ),
-                        Text('${p.score} pts', style: const TextStyle(fontWeight: FontWeight.w800, color: NumUpColors.sky)),
+                        for (final p in sorted) _buildScoreRowCard(snap, p),
                       ],
                     ),
-                    const SizedBox(height: 4),
-                    LinearProgressIndicator(
-                      value: (p.score / snap.settings.targetScore).clamp(0.0, 1.0),
-                      backgroundColor: NumUpColors.bgDeep,
-                      color: NumUpColors.emerald,
-                    ),
-                  ],
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildScoreRowCard(GameStateSnapshot snap, PlayerView p, {bool compact = false}) {
+    String status = '';
+    Color statusColor = NumUpColors.muted;
+    if (snap.phase == GamePhase.solving) {
+      status = p.submitted ? '✓ Locked' : 'Thinking…';
+      statusColor = p.submitted ? NumUpColors.emerald : NumUpColors.sky;
+    } else if (snap.phase == GamePhase.replacing && snap.activeReplacer == p.playerId) {
+      status = 'Replacing…';
+      statusColor = NumUpColors.amber;
+    }
+
+    return Container(
+      margin: EdgeInsets.only(bottom: compact ? 5 : 8),
+      padding: EdgeInsets.symmetric(horizontal: compact ? 8 : 10, vertical: compact ? 5 : 8),
+      decoration: BoxDecoration(
+        color: NumUpColors.bgDeep,
+        borderRadius: BorderRadius.circular(10),
+        border: Border.all(
+          color: p.disconnected ? NumUpColors.amber.withValues(alpha: 0.6) : NumUpColors.border,
+        ),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Expanded(
+                child: Text(
+                  p.name,
+                  style: TextStyle(fontWeight: FontWeight.w800, fontSize: compact ? 12 : 13.5),
+                  overflow: TextOverflow.ellipsis,
                 ),
               ),
-          ],
-        ),
+              Text(
+                '${p.score} pts',
+                style: TextStyle(
+                  fontWeight: FontWeight.w900,
+                  fontSize: compact ? 12 : 13.5,
+                  color: NumUpColors.sky,
+                ),
+              ),
+            ],
+          ),
+          if (status.isNotEmpty || p.isBot)
+            Padding(
+              padding: const EdgeInsets.only(top: 1),
+              child: Row(
+                children: [
+                  Expanded(
+                    child: Text(
+                      p.isBot ? botSkillLabel(p.skill) : 'Player',
+                      style: const TextStyle(fontSize: 10, color: NumUpColors.muted),
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                  ),
+                  if (status.isNotEmpty) ...[
+                    const SizedBox(width: 4),
+                    Text(
+                      status,
+                      style: TextStyle(fontSize: 10, fontWeight: FontWeight.w700, color: statusColor),
+                    ),
+                  ],
+                ],
+              ),
+            ),
+          const SizedBox(height: 4),
+          ClipRRect(
+            borderRadius: BorderRadius.circular(999),
+            child: LinearProgressIndicator(
+              minHeight: compact ? 4 : 5,
+              value: (p.score / snap.settings.targetScore).clamp(0.0, 1.0),
+              backgroundColor: NumUpColors.surfaceAlt,
+              color: NumUpColors.emerald,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildScoreSidebar(GameStateSnapshot snap) {
+    final sorted = List.of(snap.players)..sort((a, b) => b.score.compareTo(a.score));
+    final latestLog = snap.activityLog.isNotEmpty ? snap.activityLog.last : null;
+
+    return Container(
+      padding: const EdgeInsets.all(8),
+      decoration: BoxDecoration(
+        color: NumUpColors.surface,
+        borderRadius: BorderRadius.circular(14),
+        border: Border.all(color: NumUpColors.border),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Row(
+            children: [
+              const Expanded(
+                child: Text(
+                  '🏆 SCORES',
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w900, letterSpacing: 0.5),
+                ),
+              ),
+              const SizedBox(width: 4),
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                decoration: BoxDecoration(
+                  color: NumUpColors.bgDeep,
+                  borderRadius: BorderRadius.circular(999),
+                  border: Border.all(color: NumUpColors.border),
+                ),
+                child: Text(
+                  'Goal ${snap.settings.targetScore}',
+                  style: const TextStyle(fontSize: 9.5, color: NumUpColors.muted, fontWeight: FontWeight.w700),
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 6),
+          Expanded(
+            child: ListView(
+              children: [
+                for (final p in sorted) _buildScoreRowCard(snap, p, compact: true),
+              ],
+            ),
+          ),
+          if (latestLog != null)
+            Container(
+              margin: const EdgeInsets.only(top: 4),
+              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 5),
+              decoration: BoxDecoration(
+                color: NumUpColors.bgDeep,
+                borderRadius: BorderRadius.circular(8),
+                border: Border.all(color: NumUpColors.border),
+              ),
+              child: Text(
+                latestLog,
+                maxLines: 2,
+                overflow: TextOverflow.ellipsis,
+                style: const TextStyle(fontSize: 10.5, color: NumUpColors.muted),
+              ),
+            ),
+        ],
       ),
     );
   }
@@ -205,8 +347,66 @@ class _GameScreenState extends State<GameScreen> {
           children: [
             LayoutBuilder(
               builder: (context, constraints) {
+                final isLandscape =
+                    constraints.maxWidth > constraints.maxHeight && constraints.maxWidth >= 600;
+
+                if (isLandscape) {
+                  // 70% Left Play Stack | 30% Right Always-Visible Scoreboard
+                  final sidebarW = (constraints.maxWidth * 0.29).clamp(190.0, 290.0);
+                  final leftW = constraints.maxWidth - sidebarW - 26;
+                  final availH = constraints.maxHeight - 12;
+                  // Height-aware 2:3 card sizing so Table + Equation + Hand NEVER clip on short phones!
+                  final cardWByWidth = (leftW - 110) / 6.6;
+                  final cardWByHeight = ((availH - 120) / 3.0) / 1.5;
+                  final cardW = math.min(cardWByWidth, cardWByHeight).clamp(32.0, 62.0);
+
+                  return Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                    child: Row(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        Expanded(
+                          child: Column(
+                            children: [
+                              _buildTopHud(snap, showScoresButton: false),
+                              const SizedBox(height: 4),
+                              if (snap.phase == GamePhase.cycling)
+                                Expanded(child: _buildCyclingView(snap, myHand, cardW))
+                              else if (snap.phase == GamePhase.gameOver)
+                                Expanded(child: _buildGameOverView(snap))
+                              else ...[
+                                _buildTableSection(snap, cardW, compact: true),
+                                const SizedBox(height: 4),
+                                Expanded(
+                                  child: snap.phase == GamePhase.solving
+                                      ? _buildSolvingSection(
+                                          snap,
+                                          me,
+                                          myHand,
+                                          handById,
+                                          cardW,
+                                          landscape: true,
+                                        )
+                                      : _buildReplacingSection(snap, cardW),
+                                ),
+                                const SizedBox(height: 4),
+                                _buildHandTray(snap, me, myHand, cardW, compact: true),
+                              ],
+                            ],
+                          ),
+                        ),
+                        const SizedBox(width: 8),
+                        SizedBox(
+                          width: sidebarW,
+                          child: _buildScoreSidebar(snap),
+                        ),
+                      ],
+                    ),
+                  );
+                }
+
+                // Portrait zero-scroll layout
                 final maxW = math.min(constraints.maxWidth, 560.0);
-                // Compute exact 2:3 card width so 6 cards fit on ONE row with zero scroll!
                 final cardW = ((maxW - 54) / 6.3).clamp(40.0, 66.0);
 
                 return Center(
@@ -217,7 +417,7 @@ class _GameScreenState extends State<GameScreen> {
                       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
                       child: Column(
                         children: [
-                          _buildTopHud(snap),
+                          _buildTopHud(snap, showScoresButton: true),
                           const SizedBox(height: 6),
 
                           if (snap.phase == GamePhase.cycling)
@@ -269,7 +469,7 @@ class _GameScreenState extends State<GameScreen> {
     );
   }
 
-  Widget _buildTopHud(GameStateSnapshot snap) {
+  Widget _buildTopHud(GameStateSnapshot snap, {bool showScoresButton = true}) {
     final isUnlimited = (snap.phase == GamePhase.solving && snap.settings.roundSeconds == 0) ||
         (snap.phase == GamePhase.replacing && snap.settings.replacementSeconds == 0);
     final clockTxt = isUnlimited
@@ -286,14 +486,19 @@ class _GameScreenState extends State<GameScreen> {
         const SizedBox(width: 6),
         _hudPill('⏱ $clockTxt', NumUpColors.surface, clockColor, borderColor: clockColor),
         const Spacer(),
-        InkWell(
-          onTap: () => _showScoresSheet(snap),
-          borderRadius: BorderRadius.circular(999),
-          child: _hudPill('🏆 Scores', NumUpColors.surface, NumUpColors.amber),
-        ),
+        if (showScoresButton)
+          InkWell(
+            onTap: () => _showScoresSheet(snap),
+            borderRadius: BorderRadius.circular(999),
+            child: _hudPill('🏆 Scores', NumUpColors.surface, NumUpColors.amber),
+          )
+        else
+          _hudPill(snap.phase.name.toUpperCase(), NumUpColors.surface, NumUpColors.sky),
         const SizedBox(width: 4),
         IconButton(
           visualDensity: VisualDensity.compact,
+          padding: EdgeInsets.zero,
+          constraints: const BoxConstraints(minWidth: 32, minHeight: 32),
           onPressed: () => widget.session.leave(),
           icon: const Icon(Icons.exit_to_app, size: 20, color: NumUpColors.muted),
           tooltip: 'Leave Game',
@@ -314,12 +519,12 @@ class _GameScreenState extends State<GameScreen> {
     );
   }
 
-  Widget _buildTableSection(GameStateSnapshot snap, double cardW) {
+  Widget _buildTableSection(GameStateSnapshot snap, double cardW, {bool compact = false}) {
     final isMyReplace = snap.phase == GamePhase.replacing && snap.activeReplacer == snap.viewerId;
-    final tableCardW = (cardW * 0.92).clamp(36.0, 56.0);
+    final tableCardW = (cardW * 0.92).clamp(32.0, 56.0);
 
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+      padding: EdgeInsets.symmetric(horizontal: 10, vertical: compact ? 4 : 8),
       decoration: BoxDecoration(
         color: NumUpColors.surface,
         borderRadius: BorderRadius.circular(14),
@@ -327,23 +532,33 @@ class _GameScreenState extends State<GameScreen> {
       ),
       child: Column(
         children: [
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: [
-              const Text(
-                'TABLE EQUATION',
-                style: TextStyle(fontSize: 11, fontWeight: FontWeight.w800, color: NumUpColors.muted, letterSpacing: 0.8),
-              ),
-              Text(
-                snap.phase.name.toUpperCase(),
-                style: const TextStyle(fontSize: 10, fontWeight: FontWeight.w800, color: NumUpColors.sky),
-              ),
-            ],
-          ),
-          const SizedBox(height: 6),
+          if (!compact) ...[
+            Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                const Text(
+                  'TABLE EQUATION',
+                  style: TextStyle(fontSize: 11, fontWeight: FontWeight.w800, color: NumUpColors.muted, letterSpacing: 0.8),
+                ),
+                Text(
+                  snap.phase.name.toUpperCase(),
+                  style: const TextStyle(fontSize: 10, fontWeight: FontWeight.w800, color: NumUpColors.sky),
+                ),
+              ],
+            ),
+            const SizedBox(height: 6),
+          ],
           Row(
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
+              if (compact)
+                const Padding(
+                  padding: EdgeInsets.only(right: 8),
+                  child: Text(
+                    'TABLE',
+                    style: TextStyle(fontSize: 10, fontWeight: FontWeight.w800, color: NumUpColors.muted),
+                  ),
+                ),
               Flexible(
                 child: Wrap(
                   spacing: 4,
@@ -374,9 +589,16 @@ class _GameScreenState extends State<GameScreen> {
                   ],
                 ),
               ),
-              const Padding(
-                padding: EdgeInsets.symmetric(horizontal: 8),
-                child: Text('=', style: TextStyle(fontSize: 24, fontWeight: FontWeight.w900, color: NumUpColors.muted)),
+              Padding(
+                padding: EdgeInsets.symmetric(horizontal: compact ? 6 : 8),
+                child: Text(
+                  '=',
+                  style: TextStyle(
+                    fontSize: compact ? 20 : 24,
+                    fontWeight: FontWeight.w900,
+                    color: NumUpColors.muted,
+                  ),
+                ),
               ),
               // Dominant Glowing TARGET Hero Box
               AnimatedSwitcher(
@@ -384,8 +606,8 @@ class _GameScreenState extends State<GameScreen> {
                 transitionBuilder: (child, anim) => ScaleTransition(scale: anim, child: child),
                 child: Container(
                   key: ValueKey(snap.target),
-                  constraints: const BoxConstraints(minWidth: 74),
-                  padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                  constraints: BoxConstraints(minWidth: compact ? 64 : 74),
+                  padding: EdgeInsets.symmetric(horizontal: compact ? 8 : 10, vertical: compact ? 3 : 6),
                   decoration: BoxDecoration(
                     gradient: LinearGradient(
                       colors: [
@@ -402,10 +624,10 @@ class _GameScreenState extends State<GameScreen> {
                   child: Column(
                     mainAxisSize: MainAxisSize.min,
                     children: [
-                      const Text('TARGET', style: TextStyle(fontSize: 9, fontWeight: FontWeight.w800, color: NumUpColors.sky, letterSpacing: 1.0)),
+                      const Text('TARGET', style: TextStyle(fontSize: 8.5, fontWeight: FontWeight.w800, color: NumUpColors.sky, letterSpacing: 1.0)),
                       Text(
                         '${snap.target ?? '--'}',
-                        style: const TextStyle(fontSize: 28, fontWeight: FontWeight.w900, height: 1.05),
+                        style: TextStyle(fontSize: compact ? 22 : 28, fontWeight: FontWeight.w900, height: 1.05),
                       ),
                     ],
                   ),
@@ -423,8 +645,9 @@ class _GameScreenState extends State<GameScreen> {
     PlayerView? me,
     List<CardItem> myHand,
     Map<String, CardItem> handById,
-    double cardW,
-  ) {
+    double cardW, {
+    bool landscape = false,
+  }) {
     final alreadySubmitted = me?.submitted ?? false;
     final staged = _equationCardIds.map((id) => handById[id]).whereType<CardItem>().toList();
     final parsed = parseAndEvaluateCards(staged, snap.settings.divisionRule);
@@ -436,8 +659,10 @@ class _GameScreenState extends State<GameScreen> {
         ? NumUpColors.emerald
         : (parsed.isValid ? NumUpColors.sky : (staged.isEmpty ? NumUpColors.border : NumUpColors.amber));
 
+    final stagedCardW = (cardW * 0.92).clamp(32.0, 56.0);
+
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+      padding: EdgeInsets.symmetric(horizontal: 10, vertical: landscape ? 5 : 8),
       decoration: BoxDecoration(
         color: NumUpColors.surface,
         borderRadius: BorderRadius.circular(14),
@@ -446,29 +671,31 @@ class _GameScreenState extends State<GameScreen> {
       child: Column(
         mainAxisAlignment: MainAxisAlignment.center,
         children: [
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: [
-              const Text(
-                'YOUR EQUATION',
-                style: TextStyle(fontSize: 11, fontWeight: FontWeight.w800, color: NumUpColors.muted, letterSpacing: 0.8),
-              ),
-              if (isAllIn)
-                Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
-                  decoration: BoxDecoration(
-                    color: NumUpColors.amber.withValues(alpha: 0.2),
-                    borderRadius: BorderRadius.circular(999),
-                    border: Border.all(color: NumUpColors.amber),
-                  ),
-                  child: const Text(
-                    'ALL-IN (+1 / −1)',
-                    style: TextStyle(fontSize: 10, fontWeight: FontWeight.w800, color: NumUpColors.amber),
-                  ),
+          if (!landscape || isAllIn) ...[
+            Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                const Text(
+                  'YOUR EQUATION',
+                  style: TextStyle(fontSize: 10.5, fontWeight: FontWeight.w800, color: NumUpColors.muted, letterSpacing: 0.8),
                 ),
-            ],
-          ),
-          const SizedBox(height: 6),
+                if (isAllIn)
+                  Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 1),
+                    decoration: BoxDecoration(
+                      color: NumUpColors.amber.withValues(alpha: 0.2),
+                      borderRadius: BorderRadius.circular(999),
+                      border: Border.all(color: NumUpColors.amber),
+                    ),
+                    child: const Text(
+                      'ALL-IN (+1 / −1)',
+                      style: TextStyle(fontSize: 9.5, fontWeight: FontWeight.w800, color: NumUpColors.amber),
+                    ),
+                  ),
+              ],
+            ),
+            SizedBox(height: landscape ? 3 : 6),
+          ],
           Expanded(
             child: Row(
               children: [
@@ -479,7 +706,7 @@ class _GameScreenState extends State<GameScreen> {
                     onAcceptWithDetails: (d) => _insertOrMove(d.data, _equationCardIds.length),
                     builder: (_, cand, __) => Container(
                       alignment: Alignment.center,
-                      padding: const EdgeInsets.all(6),
+                      padding: const EdgeInsets.all(4),
                       decoration: BoxDecoration(
                         color: cand.isNotEmpty
                             ? NumUpColors.sky.withValues(alpha: 0.1)
@@ -496,10 +723,12 @@ class _GameScreenState extends State<GameScreen> {
                               style: TextStyle(color: NumUpColors.emerald, fontWeight: FontWeight.w700),
                             )
                           : staged.isEmpty
-                              ? const Text(
-                                  'Drag or tap cards below\nAdjacent digits combine (4 + 7 → 47)',
+                              ? Text(
+                                  landscape
+                                      ? 'Drag or tap cards below (4 + 7 → 47)'
+                                      : 'Drag or tap cards below\nAdjacent digits combine (4 + 7 → 47)',
                                   textAlign: TextAlign.center,
-                                  style: TextStyle(color: NumUpColors.muted, fontSize: 12),
+                                  style: const TextStyle(color: NumUpColors.muted, fontSize: 11.5),
                                 )
                               : Wrap(
                                   spacing: 4,
@@ -507,20 +736,20 @@ class _GameScreenState extends State<GameScreen> {
                                   alignment: WrapAlignment.center,
                                   children: [
                                     for (var i = 0; i < staged.length; i++)
-                                      _buildStagedCard(staged[i], i, (cardW * 0.92).clamp(36.0, 56.0)),
+                                      _buildStagedCard(staged[i], i, stagedCardW),
                                   ],
                                 ),
                     ),
                   ),
                 ),
-                const Padding(
-                  padding: EdgeInsets.symmetric(horizontal: 6),
-                  child: Text('=', style: TextStyle(fontSize: 22, fontWeight: FontWeight.w900, color: NumUpColors.muted)),
+                Padding(
+                  padding: EdgeInsets.symmetric(horizontal: landscape ? 5 : 6),
+                  child: Text('=', style: TextStyle(fontSize: landscape ? 18 : 22, fontWeight: FontWeight.w900, color: NumUpColors.muted)),
                 ),
                 // Prominent Live YOUR TOTAL Hero Box
                 Container(
-                  constraints: const BoxConstraints(minWidth: 74),
-                  padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
+                  constraints: BoxConstraints(minWidth: landscape ? 66 : 74),
+                  padding: EdgeInsets.symmetric(horizontal: landscape ? 6 : 8, vertical: landscape ? 3 : 6),
                   decoration: BoxDecoration(
                     color: isExact
                         ? NumUpColors.emerald.withValues(alpha: 0.15)
@@ -531,11 +760,11 @@ class _GameScreenState extends State<GameScreen> {
                   child: Column(
                     mainAxisSize: MainAxisSize.min,
                     children: [
-                      const Text('YOUR TOTAL', style: TextStyle(fontSize: 8.5, fontWeight: FontWeight.w800, color: NumUpColors.muted)),
+                      const Text('YOUR TOTAL', style: TextStyle(fontSize: 8, fontWeight: FontWeight.w800, color: NumUpColors.muted)),
                       Text(
                         parsed.isValid ? '${parsed.value}' : (staged.isEmpty ? '—' : '?'),
                         style: TextStyle(
-                          fontSize: 24,
+                          fontSize: landscape ? 20 : 24,
                           fontWeight: FontWeight.w900,
                           color: isExact ? NumUpColors.emerald : NumUpColors.text,
                         ),
@@ -545,7 +774,7 @@ class _GameScreenState extends State<GameScreen> {
                             ? 'EXACT!'
                             : (dist != null ? 'Off by $dist' : (staged.isEmpty ? 'Add cards' : (parsed.error ?? ''))),
                         style: TextStyle(
-                          fontSize: 9.5,
+                          fontSize: 9,
                           fontWeight: FontWeight.w700,
                           color: isExact ? NumUpColors.emerald : (dist != null ? NumUpColors.sky : NumUpColors.amber),
                         ),
@@ -554,51 +783,116 @@ class _GameScreenState extends State<GameScreen> {
                     ],
                   ),
                 ),
+                // In landscape, place Clear / Pass / Lock In right alongside YOUR TOTAL to save vertical space!
+                if (landscape) ...[
+                  const SizedBox(width: 6),
+                  SizedBox(
+                    width: 96,
+                    child: Column(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        SizedBox(
+                          height: 30,
+                          child: FilledButton(
+                            style: FilledButton.styleFrom(
+                              backgroundColor: NumUpColors.sky,
+                              foregroundColor: NumUpColors.bgDeep,
+                              padding: const EdgeInsets.symmetric(horizontal: 6),
+                            ),
+                            onPressed: (alreadySubmitted || !parsed.isValid)
+                                ? null
+                                : () {
+                                    widget.sound.cardSnap();
+                                    widget.session.submitEquation(List.of(_equationCardIds));
+                                  },
+                            child: const Text('Lock In', style: TextStyle(fontWeight: FontWeight.w900, fontSize: 12)),
+                          ),
+                        ),
+                        const SizedBox(height: 4),
+                        Row(
+                          children: [
+                            Expanded(
+                              child: SizedBox(
+                                height: 26,
+                                child: OutlinedButton(
+                                  style: OutlinedButton.styleFrom(padding: EdgeInsets.zero),
+                                  onPressed: (alreadySubmitted || staged.isEmpty)
+                                      ? null
+                                      : () {
+                                          widget.sound.cardSlide();
+                                          setState(() => _equationCardIds.clear());
+                                        },
+                                  child: const Text('Clr', style: TextStyle(fontSize: 11)),
+                                ),
+                              ),
+                            ),
+                            const SizedBox(width: 4),
+                            Expanded(
+                              child: SizedBox(
+                                height: 26,
+                                child: OutlinedButton(
+                                  style: OutlinedButton.styleFrom(padding: EdgeInsets.zero),
+                                  onPressed: alreadySubmitted
+                                      ? null
+                                      : () => widget.session.submitEquation(const [], passTurn: true),
+                                  child: const Text('Pass', style: TextStyle(fontSize: 11)),
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
               ],
             ),
           ),
-          const SizedBox(height: 6),
-          Row(
-            children: [
-              Expanded(
-                child: OutlinedButton(
-                  onPressed: (alreadySubmitted || staged.isEmpty)
-                      ? null
-                      : () {
-                          widget.sound.cardSlide();
-                          setState(() => _equationCardIds.clear());
-                        },
-                  child: const Text('Clear'),
-                ),
-              ),
-              const SizedBox(width: 6),
-              Expanded(
-                child: OutlinedButton(
-                  onPressed: alreadySubmitted
-                      ? null
-                      : () => widget.session.submitEquation(const [], passTurn: true),
-                  child: const Text('Pass'),
-                ),
-              ),
-              const SizedBox(width: 6),
-              Expanded(
-                flex: 2,
-                child: FilledButton(
-                  style: FilledButton.styleFrom(
-                    backgroundColor: NumUpColors.sky,
-                    foregroundColor: NumUpColors.bgDeep,
+          if (!landscape) ...[
+            const SizedBox(height: 6),
+            Row(
+              children: [
+                Expanded(
+                  child: OutlinedButton(
+                    onPressed: (alreadySubmitted || staged.isEmpty)
+                        ? null
+                        : () {
+                            widget.sound.cardSlide();
+                            setState(() => _equationCardIds.clear());
+                          },
+                    child: const Text('Clear'),
                   ),
-                  onPressed: (alreadySubmitted || !parsed.isValid)
-                      ? null
-                      : () {
-                          widget.sound.cardSnap();
-                          widget.session.submitEquation(List.of(_equationCardIds));
-                        },
-                  child: const Text('Lock In', style: TextStyle(fontWeight: FontWeight.w900)),
                 ),
-              ),
-            ],
-          ),
+                const SizedBox(width: 6),
+                Expanded(
+                  child: OutlinedButton(
+                    onPressed: alreadySubmitted
+                        ? null
+                        : () => widget.session.submitEquation(const [], passTurn: true),
+                    child: const Text('Pass'),
+                  ),
+                ),
+                const SizedBox(width: 6),
+                Expanded(
+                  flex: 2,
+                  child: FilledButton(
+                    style: FilledButton.styleFrom(
+                      backgroundColor: NumUpColors.sky,
+                      foregroundColor: NumUpColors.bgDeep,
+                    ),
+                    onPressed: (alreadySubmitted || !parsed.isValid)
+                        ? null
+                        : () {
+                            widget.sound.cardSnap();
+                            widget.session.submitEquation(List.of(_equationCardIds));
+                          },
+                    child: const Text('Lock In', style: TextStyle(fontWeight: FontWeight.w900)),
+                  ),
+                ),
+              ],
+            ),
+          ],
         ],
       ),
     );
@@ -703,8 +997,9 @@ class _GameScreenState extends State<GameScreen> {
     GameStateSnapshot snap,
     PlayerView? me,
     List<CardItem> myHand,
-    double cardW,
-  ) {
+    double cardW, {
+    bool compact = false,
+  }) {
     final canDrag = snap.phase == GamePhase.solving && !(me?.submitted ?? false);
     final stagedSet = _equationCardIds.toSet();
     final visible = canDrag
@@ -716,7 +1011,7 @@ class _GameScreenState extends State<GameScreen> {
       onAcceptWithDetails: (d) => _returnToHand(d.data),
       builder: (_, cand, __) => Container(
         width: double.infinity,
-        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 8),
+        padding: EdgeInsets.symmetric(horizontal: 8, vertical: compact ? 4 : 8),
         decoration: BoxDecoration(
           color: NumUpColors.surface,
           borderRadius: BorderRadius.circular(14),
@@ -724,25 +1019,35 @@ class _GameScreenState extends State<GameScreen> {
         ),
         child: Column(
           children: [
-            Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              children: [
-                const Text(
-                  'YOUR HAND',
-                  style: TextStyle(fontSize: 10, fontWeight: FontWeight.w800, color: NumUpColors.muted, letterSpacing: 0.8),
-                ),
-                Text(
-                  canDrag ? 'Drag up or tap to place' : 'Inspect hand for next Target',
-                  style: const TextStyle(fontSize: 10, color: NumUpColors.muted),
-                ),
-              ],
-            ),
-            const SizedBox(height: 6),
+            if (!compact) ...[
+              Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  const Text(
+                    'YOUR HAND',
+                    style: TextStyle(fontSize: 10, fontWeight: FontWeight.w800, color: NumUpColors.muted, letterSpacing: 0.8),
+                  ),
+                  Text(
+                    canDrag ? 'Drag up or tap to place' : 'Inspect hand for next Target',
+                    style: const TextStyle(fontSize: 10, color: NumUpColors.muted),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 6),
+            ],
             SizedBox(
               height: cardW * 1.5,
               child: Row(
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
+                  if (compact)
+                    const Padding(
+                      padding: EdgeInsets.only(right: 8),
+                      child: Text(
+                        'HAND',
+                        style: TextStyle(fontSize: 10, fontWeight: FontWeight.w800, color: NumUpColors.muted),
+                      ),
+                    ),
                   for (final c in visible)
                     Padding(
                       padding: const EdgeInsets.symmetric(horizontal: 2.5),
