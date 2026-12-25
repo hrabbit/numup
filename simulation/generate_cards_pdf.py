@@ -12,13 +12,11 @@ Outputs two guillotine-ready A4 editions (exact 2:3 vertical card ratio, 0mm gut
 
 from dataclasses import dataclass
 from pathlib import Path
-from typing import List, Tuple
 
 from reportlab.lib.colors import Color, HexColor
 from reportlab.lib.pagesizes import A4
 from reportlab.lib.units import mm
 from reportlab.pdfgen import canvas
-
 
 PAGE_W, PAGE_H = A4  # 210mm x 297mm
 
@@ -83,9 +81,9 @@ LAYOUTS = (
 )
 
 
-def build_deck_list() -> List[Tuple[str, str]]:
+def build_deck_list() -> list[tuple[str, str]]:
     """Return all 104 cards as (card_type, value) tuples."""
-    cards: List[Tuple[str, str]] = []
+    cards: list[tuple[str, str]] = []
     # 60 Number cards: 6 copies each of 0-9
     for digit in range(10):
         for _ in range(6):

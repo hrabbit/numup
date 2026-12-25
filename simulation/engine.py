@@ -12,14 +12,13 @@ Implements the locked rules and configurable simulation variants from DESIGN_SPE
 - Interactive table replacement (draw face-up, inspect hand, cover matching slot)
 """
 
-from dataclasses import dataclass, field
 import random
-from typing import Callable, Dict, List, Optional, Sequence, Tuple
+from collections.abc import Callable, Sequence
+from dataclasses import dataclass, field
 
 from simulation.solver import BODMASSolver, Solution, evaluate_bodmas
 
-
-DEFAULT_OP_DECK_COUNTS: Dict[str, int] = {
+DEFAULT_OP_DECK_COUNTS: dict[str, int] = {
     "+": 14,
     "-": 14,
     "*": 10,
@@ -32,7 +31,7 @@ class GameConfig:
     """Configuration for a NumUp simulation run."""
     player_count: int = 4
     # Team mode: None (FFA), 'shared_best', 'shared_sum', 'partner_assist'
-    team_mode: Optional[str] = None
+    team_mode: str | None = None
     team_size: int = 2
 
     # Table layout: 'N_OP_N', 'N_OP_N_OP_N', 'NN_OP_N', 'NN_OP_N_OP_N', 'NN_OP_NN'
@@ -44,7 +43,7 @@ class GameConfig:
 
     # Deck composition
     number_deck_copies: int = 6  # copies of each digit 0-9 (default 60 cards)
-    op_deck_counts: Dict[str, int] = field(
+    op_deck_counts: dict[str, int] = field(
         default_factory=lambda: dict(DEFAULT_OP_DECK_COUNTS)
     )
 
@@ -97,13 +96,13 @@ class Deck:
 
     def __init__(self, cards: Sequence, rng: random.Random):
         self.rng = rng
-        self.draw_pile: List = list(cards)
+        self.draw_pile: list = list(cards)
         self.rng.shuffle(self.draw_pile)
-        self.discard_pile: List = []
+        self.discard_pile: list = []
         self.reshuffles: int = 0
         self.starvations: int = 0
 
-    def draw(self, reclaim_fn: Optional[Callable[[], List]] = None):
+    def draw(self, reclaim_fn: Callable[[], list] | None = None):
         if not self.draw_pile:
             if reclaim_fn is not None:
                 reclaimed = reclaim_fn()
@@ -140,7 +139,7 @@ class Table:
     def __init__(self, layout: str):
         self.layout = layout
         self.slot_types = self.LAYOUT_SPECS[layout]
-        self.stacks: List[List] = [[] for _ in self.slot_types]
+        self.stacks: list[list] = [[] for _ in self.slot_types]
 
     def init_from_decks(
         self,
@@ -172,18 +171,18 @@ class Table:
 
         raise RuntimeError("Could not generate a valid initial table equation")
 
-    def top_cards(self) -> List:
+    def top_cards(self) -> list:
         return [st[-1] for st in self.stacks]
 
-    def indices_for_type(self, card_type: str) -> List[int]:
+    def indices_for_type(self, card_type: str) -> list[int]:
         return [i for i, t in enumerate(self.slot_types) if t == card_type]
 
     def evaluate_with_override(
         self,
         division_rule: str,
-        override_idx: Optional[int] = None,
+        override_idx: int | None = None,
         override_card=None,
-    ) -> Optional[int]:
+    ) -> int | None:
         cards = self.top_cards()
         if override_idx is not None:
             cards[override_idx] = override_card
@@ -209,13 +208,13 @@ class Table:
 
         return evaluate_bodmas(operands, ops, division_rule)
 
-    def evaluate(self, division_rule: str) -> Optional[int]:
+    def evaluate(self, division_rule: str) -> int | None:
         return self.evaluate_with_override(division_rule)
 
     def cover_slot(self, idx: int, card):
         self.stacks[idx].append(card)
 
-    def reclaim_buried(self, card_type: str) -> List:
+    def reclaim_buried(self, card_type: str) -> list:
         """Pop all buried cards (below the visible top card) of card_type."""
         reclaimed = []
         for idx, stype in enumerate(self.slot_types):
@@ -229,21 +228,21 @@ class Table:
 class PlayerState:
     player_id: int
     team_id: int
-    numbers: List[int] = field(default_factory=list)
-    ops: List[str] = field(default_factory=list)
+    numbers: list[int] = field(default_factory=list)
+    ops: list[str] = field(default_factory=list)
     score: int = 0
 
 
 @dataclass
 class GameResult:
     rounds_played: int
-    winner_ids: List[int]  # player_ids in FFA, or team_ids in team mode
-    final_scores: Dict[int, int]  # entity_id -> score
+    winner_ids: list[int]  # player_ids in FFA, or team_ids in team mode
+    final_scores: dict[int, int]  # entity_id -> score
     exact_hit_rounds: int
     total_exact_hits: int
     no_solution_turns: int
     total_turns: int
-    targets: List[int]
+    targets: list[int]
     avg_best_distance: float
     number_reshuffles: int
     op_reshuffles: int
@@ -258,7 +257,7 @@ class GameResult:
 class GameEngine:
     """Runs complete 2-6 player NumUp games under a given GameConfig."""
 
-    def __init__(self, config: GameConfig, seed: Optional[int] = None):
+    def __init__(self, config: GameConfig, seed: int | None = None):
         config.validate()
         self.config = config
         self.rng = random.Random(seed)
@@ -282,7 +281,7 @@ class GameEngine:
             return self.casual_solver
         return self.solver
 
-    def _build_decks(self) -> Tuple[Deck, Deck]:
+    def _build_decks(self) -> tuple[Deck, Deck]:
         num_cards = [d for d in range(10) for _ in range(self.config.number_deck_copies)]
         op_cards = [
             op for op, count in self.config.op_deck_counts.items() for _ in range(count)
@@ -412,14 +411,14 @@ class GameEngine:
         num_deck, op_deck = self._build_decks()
         table = Table(cfg.table_layout)
 
-        players: List[PlayerState] = []
+        players: list[PlayerState] = []
         for pid in range(cfg.player_count):
             tid = pid // cfg.team_size if cfg.team_mode else pid
             p = PlayerState(player_id=pid, team_id=tid)
             self._refill_hand(p, num_deck, op_deck, table)
             players.append(p)
 
-        entity_scores: Dict[int, int] = {
+        entity_scores: dict[int, int] = {
             (p.team_id if cfg.team_mode else p.player_id): 0 for p in players
         }
 
@@ -429,10 +428,10 @@ class GameEngine:
         total_exact_hits = 0
         no_solution_turns = 0
         total_turns = 0
-        targets: List[int] = []
-        best_distances: List[int] = []
+        targets: list[int] = []
+        best_distances: list[int] = []
         leader_changes = 0
-        prev_leader: Optional[int] = None
+        prev_leader: int | None = None
         full_hand_attempts = 0
         full_hand_bonuses = 0
         full_hand_penalties = 0
@@ -445,16 +444,16 @@ class GameEngine:
             targets.append(target)
 
             # 1. Simultaneous Solve Phase
-            round_solutions: Dict[int, Optional[Solution]] = {}
+            round_solutions: dict[int, Solution | None] = {}
 
             if cfg.team_mode == "partner_assist":
                 # Refined partner_assist: each player solves with their own hand,
                 # OR may borrow up to 1 card (1 number or 1 op) from a teammate.
-                teams: Dict[int, List[PlayerState]] = {}
+                teams: dict[int, list[PlayerState]] = {}
                 for p in players:
                     teams.setdefault(p.team_id, []).append(p)
 
-                for tid, members in teams.items():
+                for _tid, members in teams.items():
                     for m in members:
                         p_solver = self._solver_for_player(m.player_id)
                         best_sol = p_solver.solve(m.numbers, m.ops, target)
@@ -512,7 +511,7 @@ class GameEngine:
 
             # 2. Scoring Phase
             if cfg.team_mode in ("shared_best", "partner_assist"):
-                entity_dists: Dict[int, int] = {}
+                entity_dists: dict[int, int] = {}
                 for p in players:
                     sol = round_solutions[p.player_id]
                     d = sol.distance if sol is not None else 10**9
@@ -540,7 +539,6 @@ class GameEngine:
                 }
 
             valid_dists = sorted(set(d for d in entity_dists.values() if d < 10**9))
-            round_had_exact = False
             round_winners = set()
 
             if valid_dists:
@@ -548,7 +546,6 @@ class GameEngine:
                 best_distances.append(best_d)
 
                 if best_d == 0:
-                    round_had_exact = True
                     exact_hit_rounds += 1
                     for eid, d in entity_dists.items():
                         if d == 0:
@@ -610,7 +607,7 @@ class GameEngine:
                 teams = {}
                 for p in players:
                     teams.setdefault(p.team_id, []).append(p)
-                for tid, members in teams.items():
+                for _tid, members in teams.items():
                     # Only the best-scoring member's submission is played/discarded for the team
                     best_m = min(
                         members,
@@ -656,8 +653,8 @@ class GameEngine:
 
             # 4. Table Replacement Phase
             # Sort players by round performance (random tiebreak so Seat 0 has no bias)
-            def player_dist(p: PlayerState) -> int:
-                s = round_solutions[p.player_id]
+            def player_dist(p: PlayerState, sols=round_solutions) -> int:
+                s = sols[p.player_id]
                 return s.distance if s is not None else 10**9
 
             order = list(players)

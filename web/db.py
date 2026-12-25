@@ -3,12 +3,13 @@
 
 import hashlib
 import hmac
-from pathlib import Path
 import secrets
 import sqlite3
 import threading
 import time
-from typing import Dict, Optional
+from pathlib import Path
+
+SESSION_TTL_SECONDS = 7 * 24 * 60 * 60  # 7 days
 
 
 class UserStore:
@@ -59,7 +60,7 @@ class UserStore:
         )
         return dk.hex()
 
-    def register(self, username: str, display_name: str, password: str) -> Dict:
+    def register(self, username: str, display_name: str, password: str) -> dict:
         username_clean = username.strip().lower()
         display_clean = (display_name or username).strip()
         if len(username_clean) < 2 or len(username_clean) > 24:
@@ -83,8 +84,8 @@ class UserStore:
                     (username_clean, display_clean, pw_hash, salt, now),
                 )
                 user_id = cur.lastrowid
-            except sqlite3.IntegrityError:
-                raise ValueError("That username is already registered.")
+            except sqlite3.IntegrityError as exc:
+                raise ValueError("That username is already registered.") from exc
 
             token = secrets.token_urlsafe(32)
             conn.execute(
@@ -103,7 +104,7 @@ class UserStore:
             },
         }
 
-    def login(self, username: str, password: str) -> Dict:
+    def login(self, username: str, password: str) -> dict:
         username_clean = username.strip().lower()
         with self._lock, self._connect() as conn:
             row = conn.execute(
@@ -133,20 +134,38 @@ class UserStore:
                 },
             }
 
-    def get_user_by_token(self, token: Optional[str]) -> Optional[Dict]:
+    def get_user_by_token(self, token: str | None) -> dict | None:
         if not token:
             return None
+        now = time.time()
         with self._lock, self._connect() as conn:
             row = conn.execute(
                 """
-                SELECT u.id, u.username, u.display_name, u.games_played, u.games_won
+                SELECT u.id, u.username, u.display_name, u.games_played, u.games_won, s.created_at
                 FROM sessions s
                 JOIN users u ON u.id = s.user_id
                 WHERE s.token = ?
                 """,
                 (token,),
             ).fetchone()
-            return dict(row) if row else None
+            if not row:
+                return None
+            if now - row["created_at"] > SESSION_TTL_SECONDS:
+                conn.execute("DELETE FROM sessions WHERE token = ?", (token,))
+                return None
+            return {
+                "id": row["id"],
+                "username": row["username"],
+                "display_name": row["display_name"],
+                "games_played": row["games_played"],
+                "games_won": row["games_won"],
+            }
+
+    def logout(self, token: str | None):
+        if not token:
+            return
+        with self._lock, self._connect() as conn:
+            conn.execute("DELETE FROM sessions WHERE token = ?", (token,))
 
     def record_game_result(self, user_id: int, won: bool):
         with self._lock, self._connect() as conn:

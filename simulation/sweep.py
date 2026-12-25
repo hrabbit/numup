@@ -1,19 +1,18 @@
 #!/usr/bin/env python3
 """Parameter sweep runner for balancing NumUp across 2-6 players."""
 
-from dataclasses import replace
 import json
-from pathlib import Path
 import statistics
 import time
-from typing import Dict, List
+from dataclasses import replace
+from pathlib import Path
 
 from simulation.engine import GameConfig, GameEngine, GameResult
 
 
-def run_batch(cfg: GameConfig, num_games: int = 40, base_seed: int = 1000) -> Dict:
+def run_batch(cfg: GameConfig, num_games: int = 40, base_seed: int = 1000) -> dict:
     """Run num_games full games and aggregate balance KPIs."""
-    results: List[GameResult] = []
+    results: list[GameResult] = []
     for i in range(num_games):
         engine = GameEngine(cfg, seed=base_seed + i)
         results.append(engine.play_game())
@@ -66,7 +65,7 @@ def run_batch(cfg: GameConfig, num_games: int = 40, base_seed: int = 1000) -> Di
     }
 
 
-def print_row(label: str, m: Dict):
+def print_row(label: str, m: dict):
     print(
         f"{label:<28} | "
         f"{m['avg_rounds']:5.1f}±{m['std_rounds']:3.1f} | "
@@ -110,7 +109,7 @@ def main(json_out: str = "reports/baseline_results.json"):
         target_score=15,
     )
 
-    exported: Dict[str, List[Dict]] = {
+    exported: dict[str, list[dict]] = {
         "layouts": [],
         "hand_sizes": [],
         "replacements": [],

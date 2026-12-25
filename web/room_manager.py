@@ -1,18 +1,18 @@
 #!/usr/bin/env python3
 """Real-time multiplayer room & game state machine for NumUp Web UI."""
 
-from dataclasses import dataclass, field
 import queue
 import random
 import secrets
 import threading
 import time
-from typing import Any, Dict, List, Optional, Sequence, Tuple
+from collections.abc import Sequence
+from dataclasses import dataclass, field
+from typing import Any
 
 from simulation.engine import DEFAULT_OP_DECK_COUNTS, Deck, Table
 from simulation.solver import BODMASSolver, evaluate_bodmas
 from web.db import UserStore
-
 
 BOT_NAMES = [
     "Ada", "Euler", "Gauss", "Hypatia", "Noether", "Pascal",
@@ -32,34 +32,35 @@ class CardItem:
     card_type: str  # "N" or "OP"
     value: Any  # int 0-9 for "N", str '+'/'-'/'*'/'/' for "OP"
 
-    def to_dict(self) -> Dict:
+    def to_dict(self) -> dict:
         return {"id": self.card_id, "type": self.card_type, "value": self.value}
 
 
 @dataclass
 class RoomPlayer:
     player_id: str  # "u_<user_id>" for human, "bot_<n>" for bot
-    user_id: Optional[int]
+    user_id: int | None
     name: str
     is_bot: bool = False
-    skill: Optional[str] = None  # None for human; 'novice' | 'casual' | 'expert' for bot
+    skill: str | None = None  # None for human; 'novice' | 'casual' | 'expert' for bot
     score: int = 0
-    hand: List[CardItem] = field(default_factory=list)
+    hand: list[CardItem] = field(default_factory=list)
     submitted: bool = False
-    submission_cards: List[CardItem] = field(default_factory=list)
-    submission_equation: Optional[str] = None
-    submission_value: Optional[int] = None
-    submission_distance: Optional[int] = None
+    submission_cards: list[CardItem] = field(default_factory=list)
+    submission_equation: str | None = None
+    submission_value: int | None = None
+    submission_distance: int | None = None
     last_round_points: int = 0
     used_full_hand: bool = False
     full_hand_delta: int = 0
+    timed_out: bool = False
     cycled_ready: bool = False
 
 
 def parse_and_evaluate_cards(
     cards: Sequence[CardItem],
     division_rule: str = "exact",
-) -> Tuple[Optional[int], Optional[str], Optional[str]]:
+) -> tuple[int | None, str | None, str | None]:
     """Parse an ordered sequence of Number and Operation cards into a BODMAS equation.
 
     Returns:
@@ -71,9 +72,9 @@ def parse_and_evaluate_cards(
     if cards[0].card_type != "N" or cards[-1].card_type != "N":
         return None, None, "Equation must start and end with a Number card."
 
-    operands: List[int] = []
-    ops: List[str] = []
-    curr_digits: List[int] = []
+    operands: list[int] = []
+    ops: list[str] = []
+    curr_digits: list[int] = []
 
     for c in cards:
         if c.card_type == "N":
@@ -109,7 +110,7 @@ def parse_and_evaluate_cards(
 
     op_pretty = {"+": "+", "-": "−", "*": "×", "/": "÷"}
     parts = [str(operands[0])]
-    for op, rhs in zip(ops, operands[1:]):
+    for op, rhs in zip(ops, operands[1:], strict=True):
         parts.append(op_pretty.get(op, op))
         parts.append(str(rhs))
     eq_str = f"{' '.join(parts)} = {result}"
@@ -127,6 +128,7 @@ class GameRoom:
         max_players: int = 6,
         table_layout: str = "NN_OP_N",
         round_seconds: int = 60,
+        replacement_seconds: int = 30,
         division_rule: str = "exact",
         target_score: int = 15,
         replacement_order: str = "loser_last",
@@ -141,6 +143,8 @@ class GameRoom:
         )
         rs = int(round_seconds)
         self.round_seconds = 0 if rs <= 0 else max(15, min(300, rs))
+        reps = int(replacement_seconds)
+        self.replacement_seconds = 0 if reps <= 0 else max(5, min(120, reps))
         self.division_rule = division_rule if division_rule in ("exact", "round") else "exact"
         self.target_score = max(5, min(50, int(target_score)))
         self.replacement_order = (
@@ -149,46 +153,47 @@ class GameRoom:
         self.live_preview = bool(live_preview)
 
         self.phase: str = "LOBBY"  # LOBBY | SOLVING | CYCLING | REPLACING | GAME_OVER
-        self.players: List[RoomPlayer] = [host]
+        self.players: list[RoomPlayer] = [host]
         self.round_number: int = 0
-        self.round_deadline: Optional[float] = None
-        self.target: Optional[int] = None
+        self.round_deadline: float | None = None
+        self.target: int | None = None
 
         self.rng = random.Random()
         self._card_seq = 0
         self._bot_seq = 0
-        self.num_deck: Optional[Deck] = None
-        self.op_deck: Optional[Deck] = None
-        self.table: Optional[Table] = None
+        self.num_deck: Deck | None = None
+        self.op_deck: Deck | None = None
+        self.table: Table | None = None
 
         # Replacement phase state: list of (player_id, replacements_remaining)
-        self.replacement_queue: List[Tuple[str, int]] = []
-        self.replacement_deadline: Optional[float] = None
-        self.replacement_seconds: int = 15
-        self.pending_draw_card: Optional[CardItem] = None
-        self.winner_ids: List[str] = []
+        self.replacement_queue: list[tuple[str, int]] = []
+        self.replacement_deadline: float | None = None
+        self.pending_draw_card: CardItem | None = None
+        self.winner_ids: list[str] = []
         self.stats_recorded: bool = False
-        self.activity_log: List[str] = [f"{host.name} created the room."]
+        self.activity_log: list[str] = [f"{host.name} created the room."]
 
         self.abandoned: bool = False
-        self.subscribers: List[queue.Queue] = []
+        self.last_activity: float = time.time()
+        self.subscribers: list[queue.Queue] = []
 
     def _next_card_id(self, prefix: str) -> str:
         self._card_seq += 1
         return f"{prefix}_{self._card_seq}"
 
     def _log(self, msg: str):
+        self.last_activity = time.time()
         self.activity_log.append(msg)
         if len(self.activity_log) > 30:
             self.activity_log = self.activity_log[-30:]
 
-    def get_player(self, player_id: str) -> Optional[RoomPlayer]:
+    def get_player(self, player_id: str) -> RoomPlayer | None:
         for p in self.players:
             if p.player_id == player_id:
                 return p
         return None
 
-    def _make_card_deck(self) -> Tuple[Deck, Deck]:
+    def _make_card_deck(self) -> tuple[Deck, Deck]:
         nums = [
             CardItem(self._next_card_id("n"), "N", d)
             for d in range(10)
@@ -201,7 +206,7 @@ class GameRoom:
         ]
         return Deck(nums, self.rng), Deck(ops, self.rng)
 
-    def _reclaim_table(self, card_type: str) -> List[CardItem]:
+    def _reclaim_table(self, card_type: str) -> list[CardItem]:
         if not self.table:
             return []
         return self.table.reclaim_buried(card_type)
@@ -223,8 +228,8 @@ class GameRoom:
             o_count += 1
 
     def _table_eval(
-        self, override_idx: Optional[int] = None, override_card: Optional[CardItem] = None
-    ) -> Optional[int]:
+        self, override_idx: int | None = None, override_card: CardItem | None = None
+    ) -> int | None:
         if not self.table:
             return None
         cards = [st[-1].value for st in self.table.stacks]
@@ -291,15 +296,15 @@ class GameRoom:
         # Map used values back to exact CardItems in hand
         avail_n = [c for c in p.hand if c.card_type == "N"]
         avail_o = [c for c in p.hand if c.card_type == "OP"]
-        used_cards: List[CardItem] = []
+        used_cards: list[CardItem] = []
 
-        def take_n(val: int) -> Optional[CardItem]:
+        def take_n(val: int) -> CardItem | None:
             for idx, c in enumerate(avail_n):
                 if c.value == val:
                     return avail_n.pop(idx)
             return None
 
-        def take_o(val: str) -> Optional[CardItem]:
+        def take_o(val: str) -> CardItem | None:
             for idx, c in enumerate(avail_o):
                 if c.value == val:
                     return avail_o.pop(idx)
@@ -355,6 +360,7 @@ class GameRoom:
             p.last_round_points = 0
             p.used_full_hand = False
             p.full_hand_delta = 0
+            p.timed_out = False
             p.cycled_ready = False
         # Bots compute their solutions immediately (kept hidden until round resolves)
         for p in self.players:
@@ -362,7 +368,7 @@ class GameRoom:
                 self._bot_solve_round(p)
         self._log(f"Round {self.round_number} started — Target is {self.target}!")
 
-    def submit_human_equation(self, player_id: str, card_ids: List[str], pass_turn: bool = False):
+    def submit_human_equation(self, player_id: str, card_ids: list[str], pass_turn: bool = False):
         if self.phase != "SOLVING":
             raise ValueError("Not currently in the solving phase.")
         p = self.get_player(player_id)
@@ -382,7 +388,7 @@ class GameRoom:
             hand_map = {c.card_id: c for c in p.hand}
             if len(set(card_ids)) != len(card_ids):
                 raise ValueError("Duplicate card used in equation.")
-            chosen: List[CardItem] = []
+            chosen: list[CardItem] = []
             for cid in card_ids:
                 if cid not in hand_map:
                     raise ValueError("Card not found in your hand.")
@@ -402,19 +408,23 @@ class GameRoom:
         if all(pl.submitted for pl in self.players):
             self.resolve_round()
 
-    def resolve_round(self, user_store: Optional[UserStore] = None):
+    def resolve_round(self, user_store: UserStore | None = None):
         if self.phase != "SOLVING":
             return
         self.round_deadline = None
 
-        # Any unsubmitted humans default to Passed
+        # Any unsubmitted humans ran out of time -> -1 pt penalty (floored at 0)
         for p in self.players:
             if not p.submitted:
                 p.submitted = True
+                p.timed_out = True
                 p.submission_cards = []
                 p.submission_equation = "Time Up"
                 p.submission_value = None
                 p.submission_distance = None
+                p.score = max(0, p.score - 1)
+                p.last_round_points -= 1
+                self._log(f"{p.name} ran out of time (−1 pt)!")
 
         valid_dists = sorted(
             set(p.submission_distance for p in self.players if p.submission_distance is not None)
@@ -509,7 +519,7 @@ class GameRoom:
                 break
         self._refill_player(p)
 
-    def submit_human_cycle(self, player_id: str, discard_card_ids: List[str]):
+    def submit_human_cycle(self, player_id: str, discard_card_ids: list[str]):
         if self.phase != "CYCLING":
             raise ValueError("Not currently in the hand refresh phase.")
         p = self.get_player(player_id)
@@ -521,7 +531,7 @@ class GameRoom:
         hand_map = {c.card_id: c for c in p.hand}
         n_disc = 0
         o_disc = 0
-        to_discard: List[CardItem] = []
+        to_discard: list[CardItem] = []
         for cid in set(discard_card_ids):
             if cid not in hand_map:
                 raise ValueError("Discard card not in remaining hand.")
@@ -576,8 +586,12 @@ class GameRoom:
             pid, rem = self.replacement_queue[0]
             p = self.get_player(pid)
             if not p or not p.is_bot:
-                # Human player's turn -> start fresh 15-second replacement timer
-                self.replacement_deadline = time.time() + self.replacement_seconds
+                # Human player's turn -> start replacement timer (or None if unlimited)
+                self.replacement_deadline = (
+                    time.time() + self.replacement_seconds
+                    if self.replacement_seconds > 0
+                    else None
+                )
                 return
 
             self._bot_do_one_replacement(p)
@@ -765,7 +779,7 @@ class GameRoom:
 
         self._advance_bot_replacements()
 
-    def to_state_for_player(self, viewer_id: str) -> Dict:
+    def to_state_for_player(self, viewer_id: str) -> dict:
         now = time.time()
         if self.phase == "SOLVING" and self.round_deadline is not None:
             time_left = max(0.0, self.round_deadline - now)
@@ -812,6 +826,7 @@ class GameRoom:
                     "last_round_points": p.last_round_points,
                     "used_full_hand": p.used_full_hand,
                     "full_hand_delta": p.full_hand_delta,
+                    "timed_out": p.timed_out,
                     "equation": p.submission_equation if (reveal_equations or is_self) else None,
                     "value": p.submission_value if (reveal_equations or is_self) else None,
                     "distance": p.submission_distance if (reveal_equations or is_self) else None,
@@ -836,6 +851,7 @@ class GameRoom:
                 "max_players": self.max_players,
                 "table_layout": self.table_layout,
                 "round_seconds": self.round_seconds,
+                "replacement_seconds": self.replacement_seconds,
                 "division_rule": self.division_rule,
                 "target_score": self.target_score,
                 "replacement_order": self.replacement_order,
@@ -863,9 +879,12 @@ class GameRoom:
 class RoomManager:
     """Manages all active rooms, SSE broadcasts, and countdown clock expirations."""
 
+    MAX_ROOMS = 50
+    IDLE_ROOM_TTL_SECONDS = 2 * 60 * 60  # 2 hours
+
     def __init__(self, user_store: UserStore):
         self.user_store = user_store
-        self.rooms: Dict[str, GameRoom] = {}
+        self.rooms: dict[str, GameRoom] = {}
         self._lock = threading.RLock()
         self._stop_event = threading.Event()
         self._ticker = threading.Thread(target=self._tick_loop, daemon=True)
@@ -874,11 +893,24 @@ class RoomManager:
     def stop(self):
         self._stop_event.set()
 
+    def _prune_idle_rooms(self, now: float):
+        expired = [
+            rid
+            for rid, r in self.rooms.items()
+            if (now - r.last_activity) > self.IDLE_ROOM_TTL_SECONDS
+        ]
+        for rid in expired:
+            room = self.rooms.pop(rid, None)
+            if room:
+                room.abandoned = True
+                self._broadcast(room)
+
     def _tick_loop(self):
         while not self._stop_event.is_set():
             time.sleep(0.5)
             now = time.time()
             with self._lock:
+                self._prune_idle_rooms(now)
                 for room in list(self.rooms.values()):
                     if (
                         room.phase == "SOLVING"
@@ -921,7 +953,7 @@ class RoomManager:
             if room and q in room.subscribers:
                 room.subscribers.remove(q)
 
-    def list_rooms(self) -> List[Dict]:
+    def list_rooms(self) -> list[dict]:
         with self._lock:
             return [
                 {
@@ -941,8 +973,11 @@ class RoomManager:
                 for r in self.rooms.values()
             ]
 
-    def create_room(self, user: Dict, payload: Dict) -> GameRoom:
+    def create_room(self, user: dict, payload: dict) -> GameRoom:
         with self._lock:
+            self._prune_idle_rooms(time.time())
+            if len(self.rooms) >= self.MAX_ROOMS:
+                raise ValueError("Server room limit reached. Please try again later.")
             room_id = secrets.token_hex(3).upper()
             host = RoomPlayer(
                 player_id=f"u_{user['id']}",
@@ -957,6 +992,7 @@ class RoomManager:
                 max_players=payload.get("max_players", 4),
                 table_layout=payload.get("table_layout", "NN_OP_N"),
                 round_seconds=payload.get("round_seconds", 60),
+                replacement_seconds=payload.get("replacement_seconds", 30),
                 division_rule=payload.get("division_rule", "exact"),
                 target_score=payload.get("target_score", 15),
                 replacement_order=payload.get("replacement_order", "loser_last"),
@@ -965,7 +1001,7 @@ class RoomManager:
             self.rooms[room_id] = room
             return room
 
-    def join_room(self, room_id: str, user: Dict) -> GameRoom:
+    def join_room(self, room_id: str, user: dict) -> GameRoom:
         with self._lock:
             room = self.rooms.get(room_id)
             if not room:
@@ -989,7 +1025,7 @@ class RoomManager:
             self._broadcast(room)
             return room
 
-    def add_bot(self, room_id: str, user: Dict, skill: str = "casual") -> GameRoom:
+    def add_bot(self, room_id: str, user: dict, skill: str = "casual") -> GameRoom:
         with self._lock:
             room = self.rooms.get(room_id)
             if not room:
@@ -1019,7 +1055,7 @@ class RoomManager:
             self._broadcast(room)
             return room
 
-    def remove_bot(self, room_id: str, user: Dict, bot_id: str) -> GameRoom:
+    def remove_bot(self, room_id: str, user: dict, bot_id: str) -> GameRoom:
         with self._lock:
             room = self.rooms.get(room_id)
             if not room:
@@ -1032,7 +1068,7 @@ class RoomManager:
             self._broadcast(room)
             return room
 
-    def start_game(self, room_id: str, user: Dict) -> GameRoom:
+    def start_game(self, room_id: str, user: dict) -> GameRoom:
         with self._lock:
             room = self.rooms.get(room_id)
             if not room:
@@ -1045,7 +1081,7 @@ class RoomManager:
             self._broadcast(room)
             return room
 
-    def back_to_lobby(self, room_id: str, user: Dict) -> GameRoom:
+    def back_to_lobby(self, room_id: str, user: dict) -> GameRoom:
         with self._lock:
             room = self.rooms.get(room_id)
             if not room:
@@ -1059,7 +1095,7 @@ class RoomManager:
             self._broadcast(room)
             return room
 
-    def submit_equation(self, room_id: str, user: Dict, card_ids: List[str], pass_turn: bool = False):
+    def submit_equation(self, room_id: str, user: dict, card_ids: list[str], pass_turn: bool = False):
         with self._lock:
             room = self.rooms.get(room_id)
             if not room:
@@ -1073,7 +1109,7 @@ class RoomManager:
             self._broadcast(room)
             return room
 
-    def submit_cycle(self, room_id: str, user: Dict, discard_card_ids: List[str]):
+    def submit_cycle(self, room_id: str, user: dict, discard_card_ids: list[str]):
         with self._lock:
             room = self.rooms.get(room_id)
             if not room:
@@ -1082,7 +1118,7 @@ class RoomManager:
             self._broadcast(room)
             return room
 
-    def draw_replacement(self, room_id: str, user: Dict, pile_type: str):
+    def draw_replacement(self, room_id: str, user: dict, pile_type: str):
         with self._lock:
             room = self.rooms.get(room_id)
             if not room:
@@ -1091,7 +1127,7 @@ class RoomManager:
             self._broadcast(room)
             return room
 
-    def place_replacement(self, room_id: str, user: Dict, slot_index: int):
+    def place_replacement(self, room_id: str, user: dict, slot_index: int):
         with self._lock:
             room = self.rooms.get(room_id)
             if not room:
@@ -1100,7 +1136,7 @@ class RoomManager:
             self._broadcast(room)
             return room
 
-    def abandon_room(self, room_id: str, user: Dict) -> Dict:
+    def abandon_room(self, room_id: str, user: dict) -> dict:
         """Abandon a room. If host abandons (or no humans remain), delete the room."""
         with self._lock:
             room = self.rooms.get(room_id)
@@ -1152,7 +1188,7 @@ class RoomManager:
             self._broadcast(room)
             return {"abandoned": True, "room_deleted": False}
 
-    def get_room_state(self, room_id: str, user: Dict) -> Dict:
+    def get_room_state(self, room_id: str, user: dict) -> dict:
         with self._lock:
             room = self.rooms.get(room_id)
             if not room:

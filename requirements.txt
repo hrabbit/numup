@@ -1,5 +1,7 @@
 # Core simulation engine and multiplayer web server use Python 3.10+ standard library only.
-# Optional dependencies below are only required for regenerating the printable PDF card decks
-# and watermark image assets:
+# Optional dependencies below are for linting, test coverage, and regenerating PDF card decks:
+ruff>=0.6.0
+coverage>=7.4.0
 reportlab>=4.0.0
 Pillow>=10.0.0
+

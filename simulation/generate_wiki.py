@@ -8,8 +8,6 @@ Usage:
 import argparse
 import json
 from pathlib import Path
-from typing import Dict, List
-
 
 RAW_BASE = "https://raw.githubusercontent.com/hrabbit/numup/main"
 REPO_BASE = "https://github.com/hrabbit/numup"
@@ -34,7 +32,7 @@ def _rewrite_repo_links(text: str) -> str:
     return text
 
 
-def _md_table(rows: List[Dict], include_adult_win: bool = False) -> str:
+def _md_table(rows: list[dict], include_adult_win: bool = False) -> str:
     headers = ["Configuration", "Rounds", "Exact-Hit %", "|Target| p50 / p95", "Lead Changes", "Reshuffles"]
     if include_adult_win:
         headers.append("Adult Win %")
@@ -152,7 +150,7 @@ python3 -m simulation.generate_cards_pdf
 
 
 def build_web_ui_page() -> str:
-    return f"""# Online Multiplayer Web UI
+    return """# Online Multiplayer Web UI
 
 NumUp includes a zero-dependency Python multiplayer web server (`ThreadingHTTPServer` + Server-Sent Events + SQLite) with a responsive drag-and-drop tabletop interface.
 

@@ -5,8 +5,6 @@ from NumUp simulation sweep JSON results.
 
 import json
 from pathlib import Path
-from typing import Dict, List
-
 
 PAGES = [
     ("index.html", "Overview"),
@@ -388,7 +386,7 @@ def render_shell(active_file: str, title: str, body_html: str, scripts_js: str =
 """
 
 
-def make_table(rows: List[Dict]) -> str:
+def make_table(rows: list[dict]) -> str:
     body = []
     for r in rows:
         exact_cls = "alert" if r["exact_round_pct"] >= 95 else ("warn" if r["exact_round_pct"] >= 80 else "good")
@@ -416,7 +414,7 @@ def make_table(rows: List[Dict]) -> str:
     )
 
 
-def build_index_page(data: Dict) -> str:
+def build_index_page(data: dict) -> str:
     body = """
     <section class="hero">
       <h1>Baseline Simulation Executive Summary</h1>
@@ -534,9 +532,12 @@ def build_index_page(data: Dict) -> str:
     return render_shell("index.html", "Overview", body, scripts)
 
 
-def build_layouts_page(data: Dict) -> str:
+def build_layouts_page(data: dict) -> str:
     rows = data["sections"]["layouts"]
-    by_layout = {l: [r for r in rows if r["layout"] == l] for l in ("N_OP_N", "N_OP_N_OP_N", "NN_OP_NN")}
+    by_layout = {
+        layout: [r for r in rows if r["layout"] == layout]
+        for layout in ("N_OP_N", "N_OP_N_OP_N", "NN_OP_NN")
+    }
 
     body = f"""
     <section class="hero">
@@ -641,7 +642,7 @@ def build_layouts_page(data: Dict) -> str:
     return render_shell("layouts.html", "Table Layouts", body, scripts)
 
 
-def build_hands_and_rules_page(data: Dict) -> str:
+def build_hands_and_rules_page(data: dict) -> str:
     hands = data["sections"]["hand_sizes"]
     repls = data["sections"]["replacements"]
     divs = data["sections"]["division_rules"]
@@ -730,7 +731,7 @@ def build_hands_and_rules_page(data: Dict) -> str:
     return render_shell("hands_and_rules.html", "Hands & Rules", body, scripts)
 
 
-def build_scoring_and_teams_page(data: Dict) -> str:
+def build_scoring_and_teams_page(data: dict) -> str:
     scoring = data["sections"]["scoring"]
     teams = data["sections"]["team_modes"]
 

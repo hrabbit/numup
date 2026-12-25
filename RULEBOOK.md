@@ -54,6 +54,7 @@ All players reveal their equations simultaneously and verify the math:
 - **Full-Hand ("All-In") Bonus & Risk**: If you use **every card in your hand** (all 4 Numbers and both Operations):
   - **Win the round** (Exact or Closest): earn **+1 bonus point** *(Exact + Full Hand = **4 pts**; Closest + Full Hand = **2 pts**)*.
   - **Miss the round** (not Exact / not Closest): lose **1 point** *(scores floor at **0**—never negative)*.
+- **Time-Up Penalty**: When playing with a round timer, any player who fails to lock in an equation (or pass) before the clock expires loses **1 point** *(floored at **0**)*.
 
 **Winning the Game**: If any player reaches **15 or more points**, the game ends immediately and the player with the highest score wins! *(If tied for highest score, play one sudden-death tiebreaker round.)*
 

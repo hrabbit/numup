@@ -103,6 +103,17 @@
                   <option value="120">120 seconds</option>
                 </select>
               </label>
+              <label>Card Replacement Timer
+                <select id="roomReplTimer">
+                  <option value="0">Unlimited (No Timer)</option>
+                  <option value="10">10 seconds</option>
+                  <option value="15">15 seconds</option>
+                  <option value="30" selected>30 seconds</option>
+                  <option value="60">60 seconds</option>
+                </select>
+              </label>
+            </div>
+            <div class="form-row-2">
               <label>Target Score
                 <select id="roomTargetScore">
                   <option value="10">10 pts (Quick)</option>
@@ -110,21 +121,19 @@
                   <option value="20">20 pts (Extended)</option>
                 </select>
               </label>
-            </div>
-            <div class="form-row-2">
               <label>Division Rule
                 <select id="roomDivision">
                   <option value="exact" selected>Exact Whole Numbers</option>
                   <option value="round">Rounded (Kid Friendly)</option>
                 </select>
               </label>
-              <label>Table Replacement Order
-                <select id="roomReplOrder">
-                  <option value="loser_last" selected>Catch-Up (Furthest Last)</option>
-                  <option value="winner_last">Reward (Winner Last)</option>
-                </select>
-              </label>
             </div>
+            <label>Table Replacement Order
+              <select id="roomReplOrder">
+                <option value="loser_last" selected>Catch-Up (Furthest Last)</option>
+                <option value="winner_last">Reward (Winner Last)</option>
+              </select>
+            </label>
             <label class="checkbox-row">
               <input type="checkbox" id="roomLivePreview" checked />
               <span>Show live equation total (Web No-Paper Mode)</span>

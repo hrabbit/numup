@@ -102,10 +102,15 @@ This rebuilds both `reports/numup_cards_a4_compact.pdf` and `reports/numup_cards
 
 ---
 
-### 4. Run the Automated Tests
+### 4. Run Linting & Tests (≥90% Coverage)
 
 ```bash
-python3 -m unittest discover -v
+# Lint with ruff
+ruff check simulation web
+
+# Run all tests with >=90% coverage enforcement (configured in pyproject.toml)
+coverage run -m unittest discover -v
+coverage report
 ```
 
 Runs both the BODMAS solver & 2–6 player simulation tests (`simulation/tests/test_engine.py`) and the end-to-end HTTP web server integration tests (`web/test_web.py`).

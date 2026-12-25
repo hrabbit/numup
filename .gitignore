@@ -8,3 +8,10 @@ __pycache__/
 # Local web database
 web/*.db
 
+# Local virtualenvs & coverage
+.venv/
+.coverage
+htmlcov/
+.ruff_cache/
+
+

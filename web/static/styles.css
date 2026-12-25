@@ -522,6 +522,7 @@ input:focus, select:focus {
   justify-content: center;
   font-weight: 800;
   user-select: none;
+  touch-action: manipulation;
   background-color: #ffffff;
   background-image: url('/assets/numup_watermark.png');
   background-position: center;
@@ -745,12 +746,6 @@ input:focus, select:focus {
 .player-total-hero.valid .player-total-delta { color: var(--accent); }
 .player-total-hero.invalid .player-total-delta { color: var(--amber); }
 
-@media (max-width: 680px) {
-  .eq-stage { flex-direction: column; align-items: center; }
-  .drop-zone { width: 100%; }
-  .player-total-hero { width: 100%; }
-}
-
 .drop-zone.drag-over {
   border-color: var(--accent);
   background: rgba(56, 189, 248, 0.08);
@@ -867,5 +862,133 @@ input:focus, select:focus {
 
 @media (max-width: 920px) {
   .hub-grid, .game-layout { grid-template-columns: 1fr; }
-  .hud-bar { grid-template-columns: repeat(2, 1fr); }
+}
+
+/* Mobile Single-Screen Play Mode (Table + Play Area + Hand visible with zero scrolling) */
+@media (max-width: 720px) {
+  .topbar-inner {
+    padding: 0.4rem 0.7rem;
+    gap: 0.5rem;
+  }
+  .brand-logo { height: 28px; padding: 2px; border-radius: 6px; }
+  .brand-title { font-size: 0.98rem; }
+  .brand-sub { display: none; }
+  .user-pill { padding: 0.22rem 0.55rem; font-size: 0.74rem; }
+  .user-bar { gap: 0.35rem; }
+  .btn-sm { padding: 0.3rem 0.52rem; font-size: 0.74rem; }
+
+  .app-main { padding: 0.5rem 0.5rem 1.5rem; }
+  .panel { padding: 0.6rem 0.7rem; border-radius: 11px; }
+  .panel h3 { font-size: 0.86rem; margin: 0; }
+  .form-row-2 { grid-template-columns: 1fr; }
+
+  .game-main { gap: 0.45rem; }
+
+  /* Slim 1-row HUD */
+  .hud-bar, .hud-bar.hud-bar-3 {
+    grid-template-columns: repeat(3, 1fr);
+    gap: 0.4rem;
+  }
+  .hud-item { padding: 0.3rem 0.4rem; border-radius: 9px; }
+  .hud-label { font-size: 0.58rem; }
+  .hud-item strong { font-size: 1.0rem; }
+
+  /* Compact headers & hints */
+  .table-header, .zone-header, .hand-header {
+    margin-bottom: 0.32rem;
+    gap: 0.3rem;
+  }
+  .table-hint, #handTip, #handSubtext, #livePreviewText {
+    font-size: 0.72rem;
+  }
+  .table-hint { margin-top: 0.18rem; }
+  .phase-badge { padding: 0.15rem 0.48rem; font-size: 0.66rem; }
+
+  /* Keep Table + Target AND Equation + Your Total strictly side-by-side */
+  .table-stage {
+    flex-wrap: nowrap;
+    gap: 0.42rem;
+    padding: 0.18rem 0;
+  }
+  .table-cards {
+    gap: 0.26rem;
+    flex-wrap: nowrap;
+  }
+  .table-equals {
+    font-size: 1.4rem;
+  }
+  .target-hero {
+    min-width: 76px;
+    padding: 0.32rem 0.55rem;
+    border-radius: 11px;
+    border-width: 2px;
+  }
+  .target-hero-label { font-size: 0.56rem; letter-spacing: 0.1em; }
+  .target-hero-value { font-size: 1.8rem; }
+
+  /* Compact Equation Builder + Your Total side-by-side */
+  .eq-stage {
+    flex-direction: row;
+    flex-wrap: nowrap;
+    align-items: stretch;
+    gap: 0.38rem;
+  }
+  .drop-zone {
+    min-height: 74px;
+    padding: 0.32rem;
+    gap: 0.26rem;
+    border-radius: 10px;
+  }
+  .drop-placeholder { font-size: 0.72rem; }
+  .player-total-hero {
+    min-width: 76px;
+    width: auto;
+    padding: 0.32rem 0.48rem;
+    border-radius: 10px;
+  }
+  .player-total-label { font-size: 0.54rem; }
+  .player-total-value { font-size: 1.6rem; margin: 0.04rem 0; }
+  .player-total-delta { font-size: 0.64rem; }
+
+  .action-buttons {
+    margin-top: 0.42rem;
+    gap: 0.38rem;
+  }
+  .action-buttons .btn {
+    padding: 0.42rem 0.7rem;
+    font-size: 0.78rem;
+  }
+
+  /* Compact 2:3 Playing Cards — all 6 hand cards fit on 1 row! */
+  .play-card {
+    width: 44px;
+    height: 66px;
+    border-radius: 7px;
+    border-width: 2px;
+  }
+  .play-card .card-main { font-size: 1.38rem; }
+  .play-card .card-corner-tl { top: 2px; left: 4px; font-size: 0.58rem; }
+  .play-card .card-corner-br { bottom: 2px; right: 4px; font-size: 0.58rem; }
+  .play-card .card-tag { display: none; }
+  .play-card .stack-badge { font-size: 0.58rem; padding: 1px 4px; top: -6px; right: -6px; }
+  .play-card.draggable:hover { transform: none; }
+
+  .hand-cards {
+    min-height: 68px;
+    gap: 0.3rem;
+    flex-wrap: nowrap;
+    justify-content: center;
+  }
+}
+
+/* Ultra-compact phones (<= 390px wide) */
+@media (max-width: 390px) {
+  .play-card {
+    width: 39px;
+    height: 58.5px;
+  }
+  .play-card .card-main { font-size: 1.22rem; }
+  .target-hero, .player-total-hero { min-width: 68px; padding: 0.28rem 0.4rem; }
+  .target-hero-value { font-size: 1.6rem; }
+  .player-total-value { font-size: 1.45rem; }
 }

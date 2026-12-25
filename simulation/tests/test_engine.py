@@ -1,11 +1,10 @@
 #!/usr/bin/env python3
 """Unit tests for NumUp BODMAS solver and 2-6 player game engine."""
 
-from collections import Counter
-import random
 import unittest
+from collections import Counter
 
-from simulation.engine import Deck, GameConfig, GameEngine, Table
+from simulation.engine import GameConfig, GameEngine, Table
 from simulation.solver import BODMASSolver, evaluate_bodmas
 
 
@@ -28,10 +27,19 @@ class TestEvaluateBODMAS(unittest.TestCase):
         self.assertIsNone(evaluate_bodmas([7, 2], ["/"], "exact"))
         self.assertEqual(evaluate_bodmas([7, 2], ["/"], "floor"), 3)
         self.assertEqual(evaluate_bodmas([7, 2], ["/"], "round"), 4)
+        # Rational path with +, -, *
+        self.assertEqual(evaluate_bodmas([1, 7, 2, 1], ["+", "/", "-"], "round"), 4)
+        self.assertEqual(evaluate_bodmas([2, 3, 2], ["*", "/"], "floor"), 3)
         # Division by zero always invalid
         self.assertIsNone(evaluate_bodmas([7, 0], ["/"], "exact"))
         self.assertIsNone(evaluate_bodmas([7, 0], ["/"], "round"))
         self.assertIsNone(evaluate_bodmas([7, 0], ["/"], "floor"))
+        # Invalid inputs / unknown operators / unknown rule
+        self.assertIsNone(evaluate_bodmas([], [], "exact"))
+        self.assertIsNone(evaluate_bodmas([1, 2], ["^"], "exact"))
+        self.assertIsNone(evaluate_bodmas([1, 2], ["^"], "round"))
+        with self.assertRaises(ValueError):
+            evaluate_bodmas([4, 2], ["+"], "unknown")
 
 
 class TestBODMASSolver(unittest.TestCase):
@@ -80,11 +88,28 @@ class TestBODMASSolver(unittest.TestCase):
         self.assertIsNotNone(sol)
         self.assertTrue(sol.exact)
         self.assertEqual(sol.value, -7)
+        self.assertIn("= -7", sol.equation)
+
+    def test_full_hand_solver_edge_cases(self):
+        solver = BODMASSolver(division_rule="exact", max_ops=1)
+        # Cannot require 2 ops when solver max_ops == 1
+        self.assertIsNone(solver.solve([1, 2, 3, 4], ["+", "-"], 10, require_full_hand=True))
+        # Valid full-hand 1-op solve
+        sol = solver.solve([1, 2, 3], ["+"], 15, require_full_hand=True)
+        self.assertIsNotNone(sol)
+        self.assertEqual(sol.total_cards_used, 4)
+
+    def test_config_validation_errors(self):
+        with self.assertRaises(ValueError):
+            GameConfig(player_count=1).validate()
+        with self.assertRaises(ValueError):
+            GameConfig(player_count=3, team_mode="shared_best", team_size=2).validate()
+        with self.assertRaises(ValueError):
+            GameConfig(table_layout="BAD").validate()
 
 
 class TestDeckAndTable(unittest.TestCase):
     def test_buried_table_card_reclamation(self):
-        rng = random.Random(42)
         table = Table("N_OP_N")
         table.stacks[0] = [1, 2, 3]  # 1 and 2 are buried; 3 is visible
         table.stacks[1] = ["+", "-"]

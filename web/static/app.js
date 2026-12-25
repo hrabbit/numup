@@ -18,6 +18,15 @@
 
   const $ = (id) => document.getElementById(id);
 
+  function escapeHtml(str) {
+    return String(str ?? '')
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;')
+      .replace(/'/g, '&#39;');
+  }
+
   function showToast(msg, isError = false) {
     const el = $('toast');
     el.textContent = msg;
@@ -190,7 +199,10 @@
     } catch (err) { showToast(err.message, true); }
   };
 
-  $('btnLogout').onclick = () => {
+  $('btnLogout').onclick = async () => {
+    try {
+      if (state.token) await api('/api/auth/logout', 'POST', {});
+    } catch (_) {}
     disconnectRoom();
     state.token = null;
     state.user = null;
@@ -258,10 +270,10 @@
         div.innerHTML = `
           <div class="room-card-info">
             <div class="room-card-title">
-              <strong>${r.name}</strong>
-              <span class="pill">${r.room_id}</span>
+              <strong>${escapeHtml(r.name)}</strong>
+              <span class="pill">${escapeHtml(r.room_id)}</span>
             </div>
-            <div class="muted">${r.player_count}/${r.max_players} players &bull; ${r.table_layout} &bull; ${r.round_seconds > 0 ? `${r.round_seconds}s` : 'Unlimited'} &bull; ${r.phase}</div>
+            <div class="muted">${r.player_count}/${r.max_players} players &bull; ${escapeHtml(r.table_layout)} &bull; ${r.round_seconds > 0 ? `${r.round_seconds}s` : 'Unlimited'} &bull; ${escapeHtml(r.phase)}</div>
           </div>
           <div style="display:flex; gap:0.45rem; flex-shrink:0;">
             ${isHost ? '<button class="btn btn-danger btn-sm" data-abandon>Abandon</button>' : ''}
@@ -295,6 +307,7 @@
         max_players: Number($('roomMaxPlayers').value),
         table_layout: $('roomLayout').value,
         round_seconds: Number($('roomTimer').value),
+        replacement_seconds: Number($('roomReplTimer').value),
         target_score: Number($('roomTargetScore').value),
         division_rule: $('roomDivision').value,
         replacement_order: $('roomReplOrder').value,
@@ -386,6 +399,7 @@
     $('lobbySettingsPills').innerHTML = `
       <span class="pill">${s.table_layout}</span>
       <span class="pill">${s.round_seconds > 0 ? `${s.round_seconds}s Clock` : 'Unlimited Timer'}</span>
+      <span class="pill">${s.replacement_seconds > 0 ? `Replace: ${s.replacement_seconds}s` : 'Replace: Unlimited'}</span>
       <span class="pill">First to ${s.target_score}</span>
       <span class="pill">Div: ${s.division_rule}</span>
       <span class="pill">${s.replacement_order === 'loser_last' ? 'Catch-Up Order' : 'Winner-Last Order'}</span>
@@ -402,10 +416,10 @@
         div.className = 'seat-card';
         div.innerHTML = `
           <div>
-            <strong>${p.name}</strong>
-            <div class="muted">${p.is_bot ? `AI • ${p.skill_label}` : (p.player_id === room.host_id ? 'Host' : 'Player')}</div>
+            <strong>${escapeHtml(p.name)}</strong>
+            <div class="muted">${p.is_bot ? `AI • ${escapeHtml(p.skill_label)}` : (p.player_id === room.host_id ? 'Host' : 'Player')}</div>
           </div>
-          ${isHost && p.is_bot ? `<button class="btn btn-ghost btn-sm" data-rm="${p.player_id}">Remove</button>` : ''}
+          ${isHost && p.is_bot ? `<button class="btn btn-ghost btn-sm" data-rm="${escapeHtml(p.player_id)}">Remove</button>` : ''}
         `;
         const rmBtn = div.querySelector('[data-rm]');
         if (rmBtn) {
@@ -445,12 +459,15 @@
     } catch (err) { showToast(err.message, true); }
   };
 
-  // ---- Countdown Clock (SOLVING + 15s REPLACING timer) ----
+  // ---- Countdown Clock (SOLVING + configurable REPLACING timer) ----
   function syncClock(room) {
     clearInterval(state.clockInterval);
     const box = $('hudClockBox');
     const lbl = $('hudClock');
-    if (room.phase === 'SOLVING' && room.settings.round_seconds === 0) {
+    if (
+      (room.phase === 'SOLVING' && room.settings.round_seconds === 0) ||
+      (room.phase === 'REPLACING' && room.settings.replacement_seconds === 0)
+    ) {
       box.className = 'hud-item hud-clock';
       lbl.textContent = '∞';
       return;
@@ -549,8 +566,11 @@
           : 'Keep Remaining & Refill Hand';
     } else if (room.phase === 'REPLACING') {
       const activeP = room.players.find((p) => p.player_id === room.active_replacer);
+      const replTimerTxt = room.settings.replacement_seconds > 0
+        ? `${room.settings.replacement_seconds}s timer, auto-places if time runs out`
+        : 'no timer — take your time';
       $('replaceStatusText').textContent = isMyReplace
-        ? `Your turn! (${room.active_replacements_left} replacement${room.active_replacements_left > 1 ? 's' : ''} left — 15s timer, auto-places if time runs out)`
+        ? `Your turn! (${room.active_replacements_left} replacement${room.active_replacements_left > 1 ? 's' : ''} left — ${replTimerTxt})`
         : `Waiting for ${activeP ? activeP.name : 'player'} to replace a table card…`;
       $('myReplaceControls').hidden = !isMyReplace;
 
@@ -746,11 +766,12 @@
         : p.full_hand_delta === -1
           ? '<span class="pill pill-penalty">ALL-IN −1</span>'
           : '';
-      const distTxt = p.distance === 0 ? 'EXACT!' : (p.distance !== null ? `off by ${p.distance}` : 'no answer');
+      const timeoutBadge = p.timed_out ? '<span class="pill pill-penalty">TIME UP −1</span>' : '';
+      const distTxt = p.distance === 0 ? 'EXACT!' : (p.distance !== null ? `off by ${p.distance}` : (p.timed_out ? 'timed out' : 'no answer'));
       row.innerHTML = `
-        <div><strong>${p.name}</strong> <span class="muted">(${distTxt})</span></div>
+        <div><strong>${escapeHtml(p.name)}</strong> <span class="muted">(${escapeHtml(distTxt)})</span></div>
         <div style="display:flex; align-items:center; gap:0.35rem; flex-wrap:wrap; justify-content:flex-end;">
-          <code>${p.equation || 'Passed'}</code> ${allInBadge} ${badge}
+          <code>${escapeHtml(p.equation || 'Passed')}</code> ${allInBadge} ${timeoutBadge} ${badge}
         </div>
       `;
       container.appendChild(row);
@@ -771,11 +792,11 @@
       row.innerHTML = `
         <div style="flex:1;">
           <div style="display:flex; justify-content:space-between;">
-            <strong>${p.name} ${p.is_bot ? `<span class="muted">(${p.skill})</span>` : ''}</strong>
+            <strong>${escapeHtml(p.name)} ${p.is_bot ? `<span class="muted">(${escapeHtml(p.skill)})</span>` : ''}</strong>
             <strong>${p.score} pts</strong>
           </div>
           <div class="score-bar-wrap"><div class="score-bar-fill" style="width:${pct}%"></div></div>
-          ${status ? `<div class="muted" style="font-size:0.75rem; margin-top:2px;">${status}</div>` : ''}
+          ${status ? `<div class="muted" style="font-size:0.75rem; margin-top:2px;">${escapeHtml(status)}</div>` : ''}
         </div>
       `;
       sb.appendChild(row);
