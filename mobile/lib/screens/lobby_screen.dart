@@ -169,17 +169,64 @@ class _LobbyScreenState extends State<LobbyScreen> {
                                         style: const TextStyle(fontWeight: FontWeight.w800),
                                         overflow: TextOverflow.ellipsis,
                                       ),
-                                      const SizedBox(height: 2),
-                                      Text(
-                                        p.isBot
-                                            ? botSkillLabel(p.skill)
-                                            : (p.playerId == snap.hostId ? 'Host' : 'Ready ✓'),
-                                        style: TextStyle(
-                                          fontSize: 11,
-                                          color: p.isBot ? NumUpColors.amber : NumUpColors.emerald,
-                                          fontWeight: FontWeight.w600,
+                                      const SizedBox(height: 4),
+                                      if (isHost && p.isBot)
+                                        PopupMenuButton<BotSkill>(
+                                          color: NumUpColors.surfaceAlt,
+                                          onSelected: (skill) {
+                                            widget.sound.cardSnap();
+                                            widget.session.updateBotSkill(p.playerId, skill);
+                                          },
+                                          itemBuilder: (_) => BotSkill.values
+                                              .map((sk) => PopupMenuItem<BotSkill>(
+                                                    value: sk,
+                                                    child: Row(
+                                                      children: [
+                                                        Icon(
+                                                          sk == p.skill ? Icons.check : Icons.smart_toy,
+                                                          size: 15,
+                                                          color: sk == p.skill ? NumUpColors.emerald : NumUpColors.sky,
+                                                        ),
+                                                        const SizedBox(width: 8),
+                                                        Text(botSkillLabel(sk)),
+                                                      ],
+                                                    ),
+                                                  ))
+                                              .toList(),
+                                          child: Container(
+                                            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+                                            decoration: BoxDecoration(
+                                              color: NumUpColors.amber.withValues(alpha: 0.14),
+                                              borderRadius: BorderRadius.circular(999),
+                                              border: Border.all(color: NumUpColors.amber.withValues(alpha: 0.5)),
+                                            ),
+                                            child: Row(
+                                              mainAxisSize: MainAxisSize.min,
+                                              children: [
+                                                Text(
+                                                  botSkillLabel(p.skill),
+                                                  style: const TextStyle(
+                                                    fontSize: 11,
+                                                    color: NumUpColors.amber,
+                                                    fontWeight: FontWeight.w700,
+                                                  ),
+                                                ),
+                                                const Icon(Icons.arrow_drop_down, size: 15, color: NumUpColors.amber),
+                                              ],
+                                            ),
+                                          ),
+                                        )
+                                      else
+                                        Text(
+                                          p.isBot
+                                              ? botSkillLabel(p.skill)
+                                              : (p.playerId == snap.hostId ? 'Host' : 'Ready ✓'),
+                                          style: TextStyle(
+                                            fontSize: 11,
+                                            color: p.isBot ? NumUpColors.amber : NumUpColors.emerald,
+                                            fontWeight: FontWeight.w600,
+                                          ),
                                         ),
-                                      ),
                                     ],
                                   ),
                                 ),

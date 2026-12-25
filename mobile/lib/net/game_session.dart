@@ -168,6 +168,10 @@ class GameSession extends ChangeNotifier {
         _hostEngine!.removeBot('host', botId);
       });
 
+  void updateBotSkill(String botId, BotSkill skill) => _hostAction(() {
+        _hostEngine!.updateBotSkill('host', botId, skill);
+      });
+
   void startGame() => _hostAction(() {
         _hostEngine!.startGame('host');
       });

@@ -179,6 +179,15 @@ class NumUpGameEngine {
     _players.removeWhere((p) => p.isBot && p.playerId == botId);
   }
 
+  void updateBotSkill(String requesterId, String botId, BotSkill skill) {
+    if (requesterId != hostId) throw StateError('Only host can change bot difficulty.');
+    if (phase != GamePhase.lobby) throw StateError('Can only change bot difficulty in lobby.');
+    final bot = _findPlayer(botId);
+    if (bot == null || !bot.isBot) throw StateError('Bot not found.');
+    bot.skill = skill;
+    _log('${bot.name} set to ${botSkillLabel(skill)}.');
+  }
+
   void handlePlayerDisconnect(String playerId) {
     final p = _findPlayer(playerId);
     if (p == null || p.isBot) return;
