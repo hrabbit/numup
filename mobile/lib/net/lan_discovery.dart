@@ -49,7 +49,9 @@ class LanDiscoveryService {
           case BonsoirDiscoveryServiceResolvedEvent():
             final svc = event.service;
             final attrs = svc.attributes;
-            final host = svc.hostname ?? attrs['ip'];
+            // Prefer explicit IPv4 attribute over .local mDNS hostname (more reliable on Android)
+            final ipAttr = attrs['ip'];
+            final host = (ipAttr != null && ipAttr.isNotEmpty) ? ipAttr : svc.hostname;
             if (host != null && host.isNotEmpty) {
               _rooms[svc.name] = DiscoveredLanRoom(
                 id: svc.name,
@@ -86,6 +88,7 @@ class LanDiscoveryService {
 
   Future<void> startAdvertising({
     required String roomName,
+    required String ipAddress,
     required int port,
     required int players,
     required int maxPlayers,
@@ -99,6 +102,7 @@ class LanDiscoveryService {
         port: port,
         attributes: {
           'roomName': roomName,
+          'ip': ipAddress,
           'players': '$players',
           'maxPlayers': '$maxPlayers',
           'layout': layout,

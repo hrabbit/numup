@@ -10,6 +10,8 @@
 	<string>NumUp</string>
 	<key>NSLocalNetworkUsageDescription</key>
 	<string>NumUp uses your local Wi-Fi network to host and join multiplayer games with nearby players.</string>
+	<key>NSCameraUsageDescription</key>
+	<string>NumUp uses your camera to scan a host's LAN room QR code.</string>
 	<key>NSBonjourServices</key>
 	<array>
 		<string>_numup._tcp</string>

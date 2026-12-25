@@ -1,5 +1,8 @@
 /// Screen 1 — Home / Foyer (matches Screen 1 graphical UI mockup).
 
+import 'dart:io' show Platform;
+
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
 
 import '../net/game_session.dart';
@@ -7,6 +10,7 @@ import '../net/lan_discovery.dart';
 import '../services/profile_service.dart';
 import '../services/sound_service.dart';
 import '../theme/numup_theme.dart';
+import 'qr_scanner_screen.dart';
 
 class HomeScreen extends StatefulWidget {
   final ProfileService profile;
@@ -64,9 +68,36 @@ class _HomeScreenState extends State<HomeScreen> {
     }
   }
 
+  Future<void> _connectLan(String host, int port) async {
+    try {
+      await widget.session.joinLanRoom(
+        host: host,
+        port: port,
+        playerName: widget.profile.playerName,
+      );
+    } catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('Could not connect to $host:$port — $e')),
+        );
+      }
+    }
+  }
+
+  Future<void> _scanQrAndJoin() async {
+    final result = await Navigator.push<(String, int)>(
+      context,
+      MaterialPageRoute(builder: (_) => const QrScannerScreen()),
+    );
+    if (result != null && mounted) {
+      await _connectLan(result.$1, result.$2);
+    }
+  }
+
   Future<void> _joinManualDialog() async {
     final hostCtrl = TextEditingController();
     final portCtrl = TextEditingController();
+    final canScan = !kIsWeb && (Platform.isAndroid || Platform.isIOS);
     final ok = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
@@ -75,10 +106,30 @@ class _HomeScreenState extends State<HomeScreen> {
         content: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
+            if (canScan) ...[
+              SizedBox(
+                width: double.infinity,
+                child: FilledButton.icon(
+                  style: FilledButton.styleFrom(
+                    backgroundColor: NumUpColors.sky,
+                    foregroundColor: NumUpColors.bgDeep,
+                  ),
+                  onPressed: () {
+                    Navigator.pop(ctx, false);
+                    _scanQrAndJoin();
+                  },
+                  icon: const Icon(Icons.qr_code_scanner),
+                  label: const Text('Scan Host QR Code', style: TextStyle(fontWeight: FontWeight.w800)),
+                ),
+              ),
+              const SizedBox(height: 12),
+              const Text('— or enter manually —', style: TextStyle(fontSize: 12, color: NumUpColors.muted)),
+              const SizedBox(height: 10),
+            ],
             TextField(
               controller: hostCtrl,
               decoration: const InputDecoration(
-                labelText: 'Host IP Address',
+                labelText: 'Host IP (or numup://ip:port)',
                 hintText: 'e.g. 192.168.1.42',
               ),
             ),
@@ -102,22 +153,15 @@ class _HomeScreenState extends State<HomeScreen> {
       ),
     );
     if (ok == true && mounted) {
-      final host = hostCtrl.text.trim();
-      final port = int.tryParse(portCtrl.text.trim());
-      if (host.isEmpty || port == null) return;
-      try {
-        await widget.session.joinLanRoom(
-          host: host,
-          port: port,
-          playerName: widget.profile.playerName,
-        );
-      } catch (e) {
-        if (mounted) {
-          ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(content: Text('Could not connect: $e')),
-          );
-        }
+      final rawHost = hostCtrl.text.trim();
+      final parsedUri = parseNumUpJoinUri(rawHost);
+      if (parsedUri != null) {
+        await _connectLan(parsedUri.$1, parsedUri.$2);
+        return;
       }
+      final port = int.tryParse(portCtrl.text.trim());
+      if (rawHost.isEmpty || port == null) return;
+      await _connectLan(rawHost, port);
     }
   }
 
@@ -419,11 +463,7 @@ class _HomeScreenState extends State<HomeScreen> {
                                         backgroundColor: NumUpColors.sky,
                                         foregroundColor: NumUpColors.bgDeep,
                                       ),
-                                      onPressed: () => widget.session.joinLanRoom(
-                                        host: r.host,
-                                        port: r.port,
-                                        playerName: widget.profile.playerName,
-                                      ),
+                                      onPressed: () => _connectLan(r.host, r.port),
                                       child: const Text('Join'),
                                     ),
                                   ],

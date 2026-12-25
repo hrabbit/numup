@@ -63,6 +63,8 @@ class LanHostServer {
     if (req.uri.path == '/ws' && WebSocketTransformer.isUpgradeRequest(req)) {
       final name = (req.uri.queryParameters['name'] ?? 'Guest').trim();
       final ws = await WebSocketTransformer.upgrade(req);
+      // Active WebSocket heartbeat: detects silent Wi-Fi drops / app kills within ~5-10s
+      ws.pingInterval = const Duration(seconds: 5);
       _guestSeq++;
       final pid = 'guest_$_guestSeq';
       try {

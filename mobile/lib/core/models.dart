@@ -174,6 +174,7 @@ class PlayerView {
   final bool usedFullHand;
   final int fullHandDelta;
   final bool timedOut;
+  final bool disconnected;
   final String? equation;
   final int? value;
   final int? distance;
@@ -192,6 +193,7 @@ class PlayerView {
     required this.usedFullHand,
     required this.fullHandDelta,
     required this.timedOut,
+    this.disconnected = false,
     this.equation,
     this.value,
     this.distance,
@@ -211,6 +213,7 @@ class PlayerView {
         'usedFullHand': usedFullHand,
         'fullHandDelta': fullHandDelta,
         'timedOut': timedOut,
+        'disconnected': disconnected,
         'equation': equation,
         'value': value,
         'distance': distance,
@@ -235,6 +238,7 @@ class PlayerView {
         usedFullHand: json['usedFullHand'] as bool? ?? false,
         fullHandDelta: (json['fullHandDelta'] as num?)?.toInt() ?? 0,
         timedOut: json['timedOut'] as bool? ?? false,
+        disconnected: json['disconnected'] as bool? ?? false,
         equation: json['equation'] as String?,
         value: (json['value'] as num?)?.toInt(),
         distance: (json['distance'] as num?)?.toInt(),
@@ -265,6 +269,8 @@ class GameStateSnapshot {
   final int numDeckLeft;
   final int opDeckLeft;
   final bool abandoned;
+  final String? alertMessage;
+  final int alertSeq;
 
   const GameStateSnapshot({
     required this.roomId,
@@ -286,6 +292,8 @@ class GameStateSnapshot {
     required this.numDeckLeft,
     required this.opDeckLeft,
     this.abandoned = false,
+    this.alertMessage,
+    this.alertSeq = 0,
   });
 
   PlayerView? get me {
@@ -317,6 +325,8 @@ class GameStateSnapshot {
         'numDeckLeft': numDeckLeft,
         'opDeckLeft': opDeckLeft,
         'abandoned': abandoned,
+        'alertMessage': alertMessage,
+        'alertSeq': alertSeq,
       };
 
   factory GameStateSnapshot.fromJson(Map<String, dynamic> json) => GameStateSnapshot(
@@ -350,5 +360,7 @@ class GameStateSnapshot {
         numDeckLeft: (json['numDeckLeft'] as num?)?.toInt() ?? 60,
         opDeckLeft: (json['opDeckLeft'] as num?)?.toInt() ?? 44,
         abandoned: json['abandoned'] as bool? ?? false,
+        alertMessage: json['alertMessage'] as String?,
+        alertSeq: (json['alertSeq'] as num?)?.toInt() ?? 0,
       );
 }

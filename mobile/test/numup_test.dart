@@ -11,6 +11,7 @@ import 'package:numup_mobile/core/solver.dart';
 import 'package:numup_mobile/net/game_session.dart';
 import 'package:numup_mobile/net/lan_discovery.dart';
 import 'package:numup_mobile/screens/game_screen.dart';
+import 'package:numup_mobile/screens/qr_scanner_screen.dart';
 import 'package:numup_mobile/services/profile_service.dart';
 import 'package:numup_mobile/services/sound_service.dart';
 import 'package:numup_mobile/theme/numup_theme.dart';
@@ -148,9 +149,21 @@ void main() {
       expect(hostSession.state!.phase, GamePhase.cycling);
       expect(guestSession.state!.phase, GamePhase.cycling);
 
+      // Guest disconnects mid-game -> host receives disconnect alert & AI takes over
       await guestSession.leave();
+      await Future.delayed(const Duration(milliseconds: 150));
+      expect(hostSession.state!.alertSeq, greaterThan(0));
+      expect(hostSession.state!.alertMessage, contains('disconnected'));
+      expect(hostSession.state!.players.any((p) => p.disconnected), isTrue);
+
       await hostSession.leave();
       await discovery.dispose();
+    });
+
+    test('parseNumUpJoinUri parses numup:// QR payloads cleanly', () {
+      expect(parseNumUpJoinUri('numup://192.168.1.42:54321'), ('192.168.1.42', 54321));
+      expect(parseNumUpJoinUri('10.0.0.5:8080'), ('10.0.0.5', 8080));
+      expect(parseNumUpJoinUri('invalid-uri'), isNull);
     });
   });
 

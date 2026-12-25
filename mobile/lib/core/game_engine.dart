@@ -70,6 +70,7 @@ class _InternalPlayer {
   bool usedFullHand = false;
   int fullHandDelta = 0;
   bool timedOut = false;
+  bool disconnected = false;
   bool cycledReady = false;
 
   _InternalPlayer({
@@ -107,6 +108,8 @@ class NumUpGameEngine {
   int _cardSeq = 0;
   int _botSeq = 0;
   bool abandoned = false;
+  String? _alertMessage;
+  int _alertSeq = 0;
 
   NumUpGameEngine({
     required this.roomId,
@@ -188,22 +191,30 @@ class NumUpGameEngine {
     _log('${bot.name} set to ${botSkillLabel(skill)}.');
   }
 
+  void _raiseAlert(String msg) {
+    _alertSeq++;
+    _alertMessage = msg;
+    _log(msg);
+  }
+
   void handlePlayerDisconnect(String playerId) {
     final p = _findPlayer(playerId);
     if (p == null || p.isBot) return;
     if (playerId == hostId) {
       abandoned = true;
+      _raiseAlert('Host disconnected — game ended.');
       return;
     }
     if (phase == GamePhase.lobby) {
       _players.removeWhere((pl) => pl.playerId == playerId);
-      _log('${p.name} left the lobby.');
+      _raiseAlert('${p.name} disconnected from the lobby.');
     } else {
       final oldName = p.name;
       p.isBot = true;
+      p.disconnected = true;
       p.skill = BotSkill.casual;
       p.name = '$oldName (Bot)';
-      _log('$oldName disconnected (AI took over).');
+      _raiseAlert('$oldName disconnected — AI took over their seat.');
       if (phase == GamePhase.solving && !p.submitted) {
         _botSolve(p);
         if (_players.every((pl) => pl.submitted)) resolveRound();
@@ -889,6 +900,7 @@ class NumUpGameEngine {
         usedFullHand: p.usedFullHand,
         fullHandDelta: p.fullHandDelta,
         timedOut: p.timedOut,
+        disconnected: p.disconnected,
         equation: (reveal || isSelf) ? p.submissionEquation : null,
         value: (reveal || isSelf) ? p.submissionValue : null,
         distance: (reveal || isSelf) ? p.submissionDistance : null,
@@ -919,6 +931,8 @@ class NumUpGameEngine {
       numDeckLeft: phase == GamePhase.lobby ? 60 : _numDeck.drawPile.length,
       opDeckLeft: phase == GamePhase.lobby ? 44 : _opDeck.drawPile.length,
       abandoned: abandoned,
+      alertMessage: _alertMessage,
+      alertSeq: _alertSeq,
     );
   }
 }

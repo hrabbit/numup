@@ -29,6 +29,7 @@ class _NumUpAppState extends State<NumUpApp> {
   final _sound = SoundService();
   final _discovery = LanDiscoveryService();
   final _session = GameSession();
+  int _lastAlertSeq = 0;
 
   @override
   void initState() {
@@ -69,6 +70,25 @@ class _NumUpAppState extends State<NumUpApp> {
             }
 
             final snap = _session.state;
+            if (snap != null &&
+                snap.alertMessage != null &&
+                snap.alertSeq > _lastAlertSeq) {
+              _lastAlertSeq = snap.alertSeq;
+              final msg = snap.alertMessage!;
+              WidgetsBinding.instance.addPostFrameCallback((_) {
+                if (context.mounted) {
+                  ScaffoldMessenger.of(context).showSnackBar(
+                    SnackBar(
+                      backgroundColor: NumUpColors.amberDark,
+                      content: Text(
+                        '⚠️ $msg',
+                        style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w700),
+                      ),
+                    ),
+                  );
+                }
+              });
+            }
             if (snap == null || snap.abandoned) {
               return HomeScreen(
                 profile: _profile,

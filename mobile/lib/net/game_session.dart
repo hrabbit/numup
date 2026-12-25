@@ -97,6 +97,7 @@ class GameSession extends ChangeNotifier {
 
     await discovery.startAdvertising(
       roomName: engine.roomName,
+      ipAddress: _lanAddress!,
       port: _lanPort!,
       players: engine.playerCount,
       maxPlayers: settings.maxPlayers,
@@ -139,10 +140,19 @@ class GameSession extends ChangeNotifier {
         } catch (_) {}
       },
       onDone: () {
-        if (_state != null && !_state!.abandoned) {
-          _lastError = 'Disconnected from host.';
+        if (_state != null) {
+          final wasAbandoned = _state!.abandoned;
+          _state = null;
+          _lastError = wasAbandoned
+              ? 'Host closed the room.'
+              : 'Lost connection to the host!';
           notifyListeners();
         }
+      },
+      onError: (_) {
+        _state = null;
+        _lastError = 'Connection to host was interrupted.';
+        notifyListeners();
       },
     );
     try {
