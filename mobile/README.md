@@ -4,7 +4,7 @@
 
 # NumUp Mobile & Desktop (Flutter)
 
-Native **Android**, **iOS**, **macOS**, and **Linux** client for **NumUp** — the 2–6 player simultaneous math card game. Supports **Solo vs. AI Bots** and **Host-Authoritative LAN Multiplayer** over local Wi-Fi with zero external servers required.
+Native **Android**, **iOS**, **macOS**, **Windows**, and **Linux** client for **NumUp** — the 2–6 player simultaneous math card game. Supports **Solo vs. AI Bots** and **Host-Authoritative LAN Multiplayer** over local Wi-Fi with zero external servers required.
 
 ## Features
 
@@ -48,6 +48,7 @@ mobile/
 - **Flutter SDK** (`>= 3.32` / Dart `^3.8.0`)
 - **Android**: Android SDK & platform-tools (for Android builds/emulators)
 - **iOS / macOS**: Xcode & CocoaPods (macOS only)
+- **Windows Desktop**: Visual Studio 2022 with "Desktop development with C++" workload
 - **Linux Desktop**: `clang`, `cmake`, `ninja-build`, `pkg-config`, `libgtk-3-dev`, `libgstreamer1.0-dev`
 
 ### Install Dependencies & Run
@@ -58,7 +59,7 @@ flutter pub get
 
 # Run on a connected device or desktop target
 flutter run -d android
-# or: flutter run -d linux / flutter run -d macos / flutter run -d ios
+# or: flutter run -d linux / flutter run -d windows / flutter run -d macos / flutter run -d ios
 ```
 
 ### Build Android Release APK
@@ -79,6 +80,18 @@ To install over an existing build via USB:
 ```bash
 adb install -r mobile/build/app/outputs/flutter-apk/app-release.apk
 ```
+
+### Automated Multi-Platform Builds (GitHub Actions)
+
+The [`.github/workflows/build-mobile.yml`](../.github/workflows/build-mobile.yml) workflow automatically builds and uploads artifacts for all 5 platforms:
+
+- **Android** (`numup-android.apk`)
+- **Linux x64** (`numup-linux-x64.tar.gz`)
+- **Windows x64** (`numup-windows-x64.zip`)
+- **macOS** (`numup-macos.zip`)
+- **iOS (Unsigned)** (`numup-ios-unsigned.ipa`, built with `--no-codesign`)
+
+Pushing a version tag (e.g. `git tag v1.0.1 && git push origin v1.0.1`) publishes all 5 archives directly to a GitHub Release.
 
 ## Testing & Analysis
 
