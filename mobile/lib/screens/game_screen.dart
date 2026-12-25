@@ -373,7 +373,7 @@ class _GameScreenState extends State<GameScreen> {
                               _buildTopHud(snap, showScoresButton: false),
                               const SizedBox(height: 4),
                               if (snap.phase == GamePhase.cycling)
-                                Expanded(child: _buildCyclingView(snap, myHand, cardW))
+                                Expanded(child: _buildCyclingView(snap, myHand, cardW, landscape: true))
                               else if (snap.phase == GamePhase.gameOver)
                                 Expanded(child: _buildGameOverView(snap))
                               else ...[
@@ -937,7 +937,8 @@ class _GameScreenState extends State<GameScreen> {
         border: Border.all(color: isMine ? NumUpColors.emerald : NumUpColors.border),
       ),
       child: Center(
-        child: !isMine
+        child: SingleChildScrollView(
+          child: !isMine
             ? Text(
                 'Waiting for ${activeP?.name ?? 'player'} to replace a table card…',
                 style: const TextStyle(color: NumUpColors.muted, fontWeight: FontWeight.w600),
@@ -951,8 +952,10 @@ class _GameScreenState extends State<GameScreen> {
                         style: const TextStyle(fontWeight: FontWeight.w800, color: NumUpColors.emerald),
                       ),
                       const SizedBox(height: 10),
-                      Row(
-                        mainAxisAlignment: MainAxisAlignment.center,
+                      Wrap(
+                        spacing: 8,
+                        runSpacing: 8,
+                        alignment: WrapAlignment.center,
                         children: [
                           FilledButton.tonal(
                             onPressed: () {
@@ -961,7 +964,6 @@ class _GameScreenState extends State<GameScreen> {
                             },
                             child: const Text('Draw Number'),
                           ),
-                          const SizedBox(width: 10),
                           FilledButton.tonal(
                             onPressed: () {
                               widget.sound.cardSlide();
@@ -991,6 +993,7 @@ class _GameScreenState extends State<GameScreen> {
                       ),
                     ],
                   ),
+        ),
       ),
     );
   }
@@ -1029,9 +1032,14 @@ class _GameScreenState extends State<GameScreen> {
                     'YOUR HAND',
                     style: TextStyle(fontSize: 10, fontWeight: FontWeight.w800, color: NumUpColors.muted, letterSpacing: 0.8),
                   ),
-                  Text(
-                    canDrag ? 'Drag up or tap to place' : 'Inspect hand for next Target',
-                    style: const TextStyle(fontSize: 10, color: NumUpColors.muted),
+                  const SizedBox(width: 8),
+                  Flexible(
+                    child: Text(
+                      canDrag ? 'Drag up or tap to place' : 'Inspect hand for next Target',
+                      overflow: TextOverflow.ellipsis,
+                      textAlign: TextAlign.end,
+                      style: const TextStyle(fontSize: 10, color: NumUpColors.muted),
+                    ),
                   ),
                 ],
               ),
@@ -1081,7 +1089,12 @@ class _GameScreenState extends State<GameScreen> {
     );
   }
 
-  Widget _buildCyclingView(GameStateSnapshot snap, List<CardItem> myHand, double cardW) {
+  Widget _buildCyclingView(
+    GameStateSnapshot snap,
+    List<CardItem> myHand,
+    double cardW, {
+    bool landscape = false,
+  }) {
     final sorted = List.of(snap.players)
       ..sort((a, b) => (a.distance ?? 999999).compareTo(b.distance ?? 999999));
     final me = snap.me;
@@ -1089,138 +1102,197 @@ class _GameScreenState extends State<GameScreen> {
     final nSel = _cycleDiscardIds.where((id) => myHand.any((c) => c.id == id && c.type == CardType.number)).length;
     final oSel = _cycleDiscardIds.where((id) => myHand.any((c) => c.id == id && c.type == CardType.operatorCard)).length;
 
-    return Column(
+    final resultsHeader = Row(
+      mainAxisAlignment: MainAxisAlignment.spaceBetween,
       children: [
-        Row(
-          mainAxisAlignment: MainAxisAlignment.spaceBetween,
-          children: [
-            Text('ROUND ${snap.roundNumber} RESULTS', style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w900)),
-            _hudPill('Target: ${snap.target}', NumUpColors.surface, NumUpColors.sky, borderColor: NumUpColors.sky),
-          ],
+        Flexible(
+          child: Text(
+            'ROUND ${snap.roundNumber} RESULTS',
+            overflow: TextOverflow.ellipsis,
+            style: TextStyle(fontSize: landscape ? 13.5 : 16, fontWeight: FontWeight.w900),
+          ),
         ),
-        const SizedBox(height: 8),
-        Expanded(
-          child: ListView.separated(
-            itemCount: sorted.length,
-            separatorBuilder: (_, __) => const SizedBox(height: 6),
-            itemBuilder: (_, idx) {
-              final p = sorted[idx];
-              final isExact = p.distance == 0;
-              return Container(
-                padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-                decoration: BoxDecoration(
-                  color: NumUpColors.surface,
-                  borderRadius: BorderRadius.circular(12),
-                  border: Border.all(
-                    color: isExact ? NumUpColors.emerald : NumUpColors.border,
-                    width: isExact ? 1.8 : 1,
-                  ),
-                ),
-                child: Row(
+        const SizedBox(width: 6),
+        _hudPill('Target: ${snap.target}', NumUpColors.surface, NumUpColors.sky, borderColor: NumUpColors.sky),
+      ],
+    );
+
+    final resultsList = ListView.separated(
+      itemCount: sorted.length,
+      separatorBuilder: (_, __) => const SizedBox(height: 6),
+      itemBuilder: (_, idx) {
+        final p = sorted[idx];
+        final isExact = p.distance == 0;
+        return Container(
+          padding: EdgeInsets.symmetric(horizontal: landscape ? 9 : 12, vertical: landscape ? 7 : 10),
+          decoration: BoxDecoration(
+            color: NumUpColors.surface,
+            borderRadius: BorderRadius.circular(12),
+            border: Border.all(
+              color: isExact ? NumUpColors.emerald : NumUpColors.border,
+              width: isExact ? 1.8 : 1,
+            ),
+          ),
+          child: Row(
+            children: [
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(p.name, style: const TextStyle(fontWeight: FontWeight.w800)),
-                          Text(
-                            p.equation ?? 'Passed',
-                            style: const TextStyle(color: NumUpColors.muted, fontSize: 12),
-                          ),
-                        ],
-                      ),
+                    Text(
+                      p.name,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(fontWeight: FontWeight.w800, fontSize: landscape ? 12.5 : 14),
                     ),
-                    Wrap(
-                      spacing: 4,
-                      children: [
-                        if (p.fullHandDelta == 1) _badge('ALL-IN +1', NumUpColors.emerald),
-                        if (p.fullHandDelta == -1) _badge('ALL-IN −1', NumUpColors.red),
-                        if (p.timedOut) _badge('TIME UP −1', NumUpColors.red),
-                        if (p.lastRoundPoints > 0)
-                          _badge('+${p.lastRoundPoints} pts', isExact ? NumUpColors.emerald : NumUpColors.sky),
-                      ],
+                    Text(
+                      p.equation ?? 'Passed',
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(color: NumUpColors.muted, fontSize: 11.5),
                     ),
                   ],
                 ),
-              );
-            },
+              ),
+              Wrap(
+                spacing: 4,
+                children: [
+                  if (p.fullHandDelta == 1) _badge('ALL-IN +1', NumUpColors.emerald),
+                  if (p.fullHandDelta == -1) _badge('ALL-IN −1', NumUpColors.red),
+                  if (p.timedOut) _badge('TIME UP −1', NumUpColors.red),
+                  if (p.lastRoundPoints > 0)
+                    _badge('+${p.lastRoundPoints} pts', isExact ? NumUpColors.emerald : NumUpColors.sky),
+                ],
+              ),
+            ],
           ),
+        );
+      },
+    );
+
+    final discardCardW = landscape ? cardW.clamp(32.0, 40.0) : cardW;
+    final discardBanner = Container(
+      width: double.infinity,
+      padding: EdgeInsets.all(landscape ? 6 : 10),
+      decoration: BoxDecoration(
+        color: NumUpColors.amber.withValues(alpha: 0.1),
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(color: NumUpColors.amber.withValues(alpha: 0.6)),
+      ),
+      child: Text(
+        myHand.isEmpty
+            ? 'No unused cards left — tap Refill Hand to draw fresh cards!'
+            : 'OPTIONAL DISCARD — Tap up to 1 Number & 1 Operator ($nSel/1 N • $oSel/1 Op)',
+        style: TextStyle(
+          fontSize: landscape ? 10.5 : 12,
+          fontWeight: FontWeight.w700,
+          color: NumUpColors.amber,
         ),
-        const SizedBox(height: 8),
-        Container(
-          width: double.infinity,
-          padding: const EdgeInsets.all(10),
-          decoration: BoxDecoration(
-            color: NumUpColors.amber.withValues(alpha: 0.1),
-            borderRadius: BorderRadius.circular(12),
-            border: Border.all(color: NumUpColors.amber.withValues(alpha: 0.6)),
-          ),
-          child: Text(
-            myHand.isEmpty
-                ? 'No unused cards left — tap Refill Hand to draw fresh cards!'
-                : 'OPTIONAL DISCARD — Tap up to 1 Number & 1 Operator ($nSel/1 N • $oSel/1 Op)',
-            style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: NumUpColors.amber),
-            textAlign: TextAlign.center,
-          ),
+        textAlign: TextAlign.center,
+      ),
+    );
+
+    final discardCards = myHand.isNotEmpty
+        ? Wrap(
+            alignment: WrapAlignment.center,
+            spacing: 5,
+            runSpacing: 5,
+            children: [
+              for (final c in myHand)
+                PlayingCardWidget(
+                  card: c,
+                  width: discardCardW,
+                  selectedDiscard: _cycleDiscardIds.contains(c.id),
+                  onTap: ready
+                      ? null
+                      : () {
+                          widget.sound.cardSnap();
+                          setState(() {
+                            if (_cycleDiscardIds.contains(c.id)) {
+                              _cycleDiscardIds.remove(c.id);
+                            } else {
+                              _cycleDiscardIds.removeWhere((id) =>
+                                  myHand.any((m) => m.id == id && m.type == c.type));
+                              _cycleDiscardIds.add(c.id);
+                            }
+                          });
+                        },
+                ),
+            ],
+          )
+        : const SizedBox.shrink();
+
+    final refillButton = SizedBox(
+      width: double.infinity,
+      height: landscape ? 40 : 48,
+      child: FilledButton(
+        style: FilledButton.styleFrom(
+          backgroundColor: NumUpColors.sky,
+          foregroundColor: NumUpColors.bgDeep,
         ),
-        const SizedBox(height: 8),
-        if (myHand.isNotEmpty)
-          SizedBox(
-            height: cardW * 1.55,
-            child: Row(
-              mainAxisAlignment: MainAxisAlignment.center,
+        onPressed: ready
+            ? null
+            : () {
+                widget.sound.cardSlide();
+                widget.session.submitCycle(_cycleDiscardIds.toList());
+              },
+        child: Text(
+          ready
+              ? 'Waiting for other players…'
+              : _cycleDiscardIds.isEmpty
+                  ? 'Keep Remaining & Refill Hand'
+                  : 'Discard ${_cycleDiscardIds.length} & Refill Hand',
+          style: const TextStyle(fontWeight: FontWeight.w900),
+        ),
+      ),
+    );
+
+    if (landscape) {
+      return Row(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Expanded(
+            flex: 5,
+            child: Column(
               children: [
-                for (final c in myHand)
-                  Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: 3),
-                    child: PlayingCardWidget(
-                      card: c,
-                      width: cardW,
-                      selectedDiscard: _cycleDiscardIds.contains(c.id),
-                      onTap: ready
-                          ? null
-                          : () {
-                              widget.sound.cardSnap();
-                              setState(() {
-                                if (_cycleDiscardIds.contains(c.id)) {
-                                  _cycleDiscardIds.remove(c.id);
-                                } else {
-                                  _cycleDiscardIds.removeWhere((id) =>
-                                      myHand.any((m) => m.id == id && m.type == c.type));
-                                  _cycleDiscardIds.add(c.id);
-                                }
-                              });
-                            },
-                    ),
-                  ),
+                resultsHeader,
+                const SizedBox(height: 6),
+                Expanded(child: resultsList),
               ],
             ),
           ),
-        const SizedBox(height: 8),
-        SizedBox(
-          width: double.infinity,
-          height: 48,
-          child: FilledButton(
-            style: FilledButton.styleFrom(
-              backgroundColor: NumUpColors.sky,
-              foregroundColor: NumUpColors.bgDeep,
-            ),
-            onPressed: ready
-                ? null
-                : () {
-                    widget.sound.cardSlide();
-                    widget.session.submitCycle(_cycleDiscardIds.toList());
-                  },
-            child: Text(
-              ready
-                  ? 'Waiting for other players…'
-                  : _cycleDiscardIds.isEmpty
-                      ? 'Keep Remaining & Refill Hand'
-                      : 'Discard ${_cycleDiscardIds.length} & Refill Hand',
-              style: const TextStyle(fontWeight: FontWeight.w900),
+          const SizedBox(width: 8),
+          Expanded(
+            flex: 5,
+            child: Column(
+              children: [
+                discardBanner,
+                const SizedBox(height: 6),
+                Expanded(
+                  child: Center(
+                    child: SingleChildScrollView(child: discardCards),
+                  ),
+                ),
+                const SizedBox(height: 6),
+                refillButton,
+              ],
             ),
           ),
-        ),
+        ],
+      );
+    }
+
+    return Column(
+      children: [
+        resultsHeader,
+        const SizedBox(height: 8),
+        Expanded(child: resultsList),
+        const SizedBox(height: 8),
+        discardBanner,
+        const SizedBox(height: 8),
+        if (myHand.isNotEmpty) ...[
+          discardCards,
+          const SizedBox(height: 8),
+        ],
+        refillButton,
       ],
     );
   }

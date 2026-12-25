@@ -15,6 +15,7 @@ import 'package:numup_mobile/screens/qr_scanner_screen.dart';
 import 'package:numup_mobile/services/profile_service.dart';
 import 'package:numup_mobile/services/sound_service.dart';
 import 'package:numup_mobile/theme/numup_theme.dart';
+import 'package:numup_mobile/widgets/playing_card_widget.dart';
 
 void main() {
   group('BODMAS Evaluator & Solver', () {
@@ -203,12 +204,39 @@ void main() {
       expect(find.text('Lock In'), findsOneWidget);
       expect(tester.takeException(), isNull);
 
+      // Walk through SOLVING -> CYCLING (optional discard) -> REPLACING in Portrait
+      await tester.tap(find.text('Pass'));
+      await tester.pump(const Duration(milliseconds: 200));
+
+      expect(session.state!.phase, GamePhase.cycling);
+      expect(find.textContaining('OPTIONAL DISCARD'), findsOneWidget);
+      // Select 1 number card and 1 operator card to discard
+      final numCardFinder = find.byWidgetPredicate(
+        (w) => w is PlayingCardWidget && w.card.type == CardType.number,
+      );
+      final opCardFinder = find.byWidgetPredicate(
+        (w) => w is PlayingCardWidget && w.card.type == CardType.operatorCard,
+      );
+      await tester.tap(numCardFinder.first);
+      await tester.pump();
+      await tester.tap(opCardFinder.first);
+      await tester.pump();
+      expect(find.text('Discard 2 & Refill Hand'), findsOneWidget);
+
+      await tester.tap(find.text('Discard 2 & Refill Hand'));
+      await tester.pump(const Duration(milliseconds: 200));
+
+      expect(session.state!.phase, GamePhase.replacing);
+      expect(find.text('Draw Number'), findsOneWidget);
+      expect(tester.takeException(), isNull);
+
       await tester.runAsync(() => session.leave());
     });
 
-    testWidgets('Landscape phone (667x375) shows Play Stack + Right Scoreboard with zero overflow', (tester) async {
+    testWidgets('Tight Landscape (667x320) walks SOLVING -> CYCLING (discard) -> REPLACING with zero overflow',
+        (tester) async {
       SharedPreferences.setMockInitialValues({});
-      tester.view.physicalSize = const Size(667, 375);
+      tester.view.physicalSize = const Size(667, 320);
       tester.view.devicePixelRatio = 1.0;
       addTearDown(tester.view.resetPhysicalSize);
 
@@ -239,6 +267,33 @@ void main() {
       expect(find.text('TABLE'), findsOneWidget);
       expect(find.text('HAND'), findsOneWidget);
       expect(find.text('Lock In'), findsOneWidget);
+      expect(tester.takeException(), isNull);
+
+      // Walk through SOLVING -> CYCLING (hand discard phase) -> REPLACING in Landscape!
+      await tester.tap(find.text('Pass'));
+      await tester.pump(const Duration(milliseconds: 200));
+
+      expect(session.state!.phase, GamePhase.cycling);
+      expect(find.textContaining('OPTIONAL DISCARD'), findsOneWidget);
+      expect(find.text('Keep Remaining & Refill Hand'), findsOneWidget);
+      expect(tester.takeException(), isNull);
+
+      // Select 1 card to discard & advance to REPLACING
+      final firstCard = find.byType(PlayingCardWidget).first;
+      await tester.tap(firstCard);
+      await tester.pump();
+      expect(find.text('Discard 1 & Refill Hand'), findsOneWidget);
+
+      await tester.tap(find.text('Discard 1 & Refill Hand'));
+      await tester.pump(const Duration(milliseconds: 200));
+
+      expect(session.state!.phase, GamePhase.replacing);
+      expect(find.text('Draw Number'), findsOneWidget);
+      expect(tester.takeException(), isNull);
+
+      await tester.tap(find.text('Draw Number'));
+      await tester.pump(const Duration(milliseconds: 200));
+      expect(session.state!.pendingDrawCard, isNotNull);
       expect(tester.takeException(), isNull);
 
       await tester.runAsync(() => session.leave());
