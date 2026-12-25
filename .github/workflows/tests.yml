@@ -24,3 +24,20 @@ jobs:
         run: |
           coverage run -m unittest discover -v
           coverage report
+
+  flutter-test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+      - name: Install Flutter dependencies
+        working-directory: mobile
+        run: flutter pub get
+      - name: Analyze Flutter code
+        working-directory: mobile
+        run: flutter analyze
+      - name: Run Flutter unit, LAN & widget tests
+        working-directory: mobile
+        run: flutter test

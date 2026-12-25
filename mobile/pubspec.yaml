@@ -1,0 +1,30 @@
+name: numup_mobile
+description: NumUp — 2-6 player simultaneous math card game for Android, iOS, and macOS (LAN multiplayer & Solo vs Bots).
+publish_to: 'none'
+version: 1.0.0+1
+
+environment:
+  sdk: ^3.8.0
+
+dependencies:
+  flutter:
+    sdk: flutter
+  cupertino_icons: ^1.0.8
+  web_socket_channel: ^3.0.1
+  bonsoir: ^5.1.10
+  qr_flutter: ^4.1.0
+  audioplayers: ^6.1.0
+  wakelock_plus: ^1.2.8
+  confetti: ^0.8.0
+  shared_preferences: ^2.3.2
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  flutter_lints: ^5.0.0
+
+flutter:
+  uses-material-design: true
+  assets:
+    - assets/images/
+    - assets/sounds/
