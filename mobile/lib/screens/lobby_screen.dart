@@ -36,7 +36,11 @@ class _LobbyScreenState extends State<LobbyScreen> {
                   color: Colors.white,
                   borderRadius: BorderRadius.circular(12),
                 ),
-                child: QrImageView(data: uri, size: 180),
+                child: SizedBox(
+                  width: 180,
+                  height: 180,
+                  child: QrImageView(data: uri, size: 180),
+                ),
               ),
             const SizedBox(height: 12),
             Text(
