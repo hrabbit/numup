@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import 'package:numup_mobile/core/app_version.dart';
 import 'package:numup_mobile/core/game_engine.dart';
 import 'package:numup_mobile/core/models.dart';
 import 'package:numup_mobile/core/solver.dart';
@@ -18,6 +19,13 @@ import 'package:numup_mobile/theme/numup_theme.dart';
 import 'package:numup_mobile/widgets/playing_card_widget.dart';
 
 void main() {
+  test('kAppVersion matches pubspec.yaml version', () {
+    final pubspec = File('pubspec.yaml').readAsStringSync();
+    final match = RegExp(r'^version:\s*(\S+)', multiLine: true).firstMatch(pubspec);
+    expect(match, isNotNull);
+    expect(kAppVersion, match!.group(1));
+  });
+
   group('BODMAS Evaluator & Solver', () {
     test('strict BODMAS precedence & negatives', () {
       expect(evaluateBodmas([2, 3, 4], ['+', '*'], DivisionRule.exact), 14);

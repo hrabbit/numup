@@ -5,6 +5,7 @@ import 'dart:io' show Platform;
 import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
 
+import '../core/app_version.dart';
 import '../net/game_session.dart';
 import '../net/lan_discovery.dart';
 import '../services/profile_service.dart';
@@ -237,6 +238,11 @@ class _HomeScreenState extends State<HomeScreen> {
                     widget.profile.setHaptics(v);
                     widget.sound.hapticsEnabled = v;
                   },
+                ),
+                const SizedBox(height: 8),
+                const Text(
+                  'NumUp v$kAppVersion',
+                  style: TextStyle(fontSize: 11.5, color: NumUpColors.muted),
                 ),
               ],
             ),
