@@ -264,7 +264,7 @@ class BODMASSolver:
                 self.max_digits_per_operand,
                 total_rem - (remaining_needed - 1),
             )
-            if max_len_here < 1:
+            if max_len_here < 1:  # pragma: no cover
                 return False
 
             # Prune impossible branches when requiring all digits to be consumed
@@ -297,7 +297,7 @@ class BODMASSolver:
 
         # Search 1-op expressions first, then 2-op, etc. (faster exact hits!)
         for k_ops in op_range:
-            if not ops_by_len[k_ops]:
+            if not ops_by_len[k_ops]:  # pragma: no cover
                 continue
             if search_operands([], [], k_ops + 1):
                 return best

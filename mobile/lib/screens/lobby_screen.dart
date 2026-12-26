@@ -207,12 +207,15 @@ class _LobbyScreenState extends State<LobbyScreen> {
                                             child: Row(
                                               mainAxisSize: MainAxisSize.min,
                                               children: [
-                                                Text(
-                                                  botSkillLabel(p.skill),
-                                                  style: const TextStyle(
-                                                    fontSize: 11,
-                                                    color: NumUpColors.amber,
-                                                    fontWeight: FontWeight.w700,
+                                                Flexible(
+                                                  child: Text(
+                                                    botSkillLabel(p.skill),
+                                                    overflow: TextOverflow.ellipsis,
+                                                    style: const TextStyle(
+                                                      fontSize: 11,
+                                                      color: NumUpColors.amber,
+                                                      fontWeight: FontWeight.w700,
+                                                    ),
                                                   ),
                                                 ),
                                                 const Icon(Icons.arrow_drop_down, size: 15, color: NumUpColors.amber),
@@ -440,6 +443,7 @@ class _LobbyScreenState extends State<LobbyScreen> {
         child: DropdownButton<T>(
           value: value,
           isDense: true,
+          isExpanded: true,
           dropdownColor: NumUpColors.surfaceAlt,
           items: items,
           onChanged: onChanged,

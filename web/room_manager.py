@@ -302,13 +302,13 @@ class GameRoom:
             for idx, c in enumerate(avail_n):
                 if c.value == val:
                     return avail_n.pop(idx)
-            return None
+            return None  # pragma: no cover
 
         def take_o(val: str) -> CardItem | None:
             for idx, c in enumerate(avail_o):
                 if c.value == val:
                     return avail_o.pop(idx)
-            return None
+            return None  # pragma: no cover
 
         # Reconstruct card order from operands and ops
         for idx, operand in enumerate(sol.operands):

@@ -216,6 +216,127 @@ class TestGameEngine(unittest.TestCase):
         for sc in res.final_scores.values():
             self.assertGreaterEqual(sc, 0)
 
+    def test_solver_and_engine_edge_cases_for_full_coverage(self):
+        import random
+        from unittest.mock import patch
+
+        from simulation.engine import Deck, PlayerState
+
+        # Solver edge cases: too few digits (max_len_here < 1), impossible full-hand digit budget,
+        # and skipping k_ops with no op combinations
+        s1 = BODMASSolver(division_rule="exact", max_ops=2)
+        self.assertIsNone(s1.solve([5], ["+"], 10))
+        self.assertIsNotNone(s1.solve([1, 2], ["+", "-"], 99))  # k_ops=2 hits max_len_here < 1
+        s_tight = BODMASSolver(division_rule="exact", max_ops=1, max_digits_per_operand=1)
+        self.assertIsNone(s_tight.solve([1, 2, 3], ["+"], 5, require_full_hand=True))
+
+        # Deck starvation
+        empty_deck = Deck([], random.Random(1))
+        self.assertIsNone(empty_deck.draw())
+        self.assertEqual(empty_deck.starvations, 1)
+
+        # Table init failures and unknown layout
+        t = Table("N_OP_N")
+        with self.assertRaises(RuntimeError):
+            t.init_from_decks(Deck([], random.Random(1)), Deck(["+"], random.Random(1)), "exact")
+        with self.assertRaises(RuntimeError):
+            t.init_from_decks(
+                Deck([1, 2], random.Random(1)),
+                Deck(["+"], random.Random(1)),
+                "exact",
+                max_attempts=0,
+            )
+        t.stacks = [[1], ["+"], [2]]
+        t.layout = "BOGUS"
+        with self.assertRaises(ValueError):
+            t.evaluate("exact")
+
+        # Engine helper edge cases: empty deck refill, cycling disabled, empty replacement deck
+        eng = GameEngine(GameConfig(enable_hand_cycling=False), seed=7)
+        p = PlayerState(player_id=0, team_id=0, numbers=[], ops=[])
+        t_ok = Table("N_OP_N")
+        t_ok.stacks = [[2], ["+"], [3]]
+        eng._refill_hand(p, Deck([], random.Random(1)), Deck([], random.Random(1)), t_ok)
+        self.assertEqual(p.numbers, [])
+        self.assertEqual(p.ops, [])
+        eng._optional_cycle(p, Deck([], random.Random(1)), Deck([], random.Random(1)))
+        eng._perform_table_replacement(
+            p, t_ok, Deck([], random.Random(1)), Deck([], random.Random(1))
+        )
+
+        # Second-closest points, hit_max_rounds, and no-solution turns (hand_ops=0)
+        cfg_no_sol = GameConfig(
+            player_count=3,
+            hand_numbers=2,
+            hand_ops=0,
+            second_closest_points=1,
+            target_score=999,
+            max_rounds=2,
+        )
+        res_no_sol = GameEngine(cfg_no_sol, seed=5).play_game()
+        self.assertTrue(res_no_sol.hit_max_rounds)
+        self.assertGreater(res_no_sol.no_solution_turns, 0)
+
+        # Second-closest points awarded when players have distinct non-exact distances
+        cfg_2nd = GameConfig(
+            player_count=4,
+            hand_numbers=2,
+            hand_ops=1,
+            second_closest_points=1,
+            target_score=6,
+            max_rounds=25,
+        )
+        res_2nd = GameEngine(cfg_2nd, seed=11).play_game()
+        self.assertGreaterEqual(res_2nd.rounds_played, 1)
+
+        # Partner-assist with no valid solution (0 ops) and borrowing an op from a teammate
+        cfg_pa_none = GameConfig(
+            player_count=4,
+            team_mode="partner_assist",
+            team_size=2,
+            hand_numbers=2,
+            hand_ops=0,
+            target_score=5,
+            max_rounds=1,
+        )
+        res_pa_none = GameEngine(cfg_pa_none, seed=3).play_game()
+        self.assertGreater(res_pa_none.no_solution_turns, 0)
+
+        # Partner-assist borrowing an operator from teammate (runs several seeds to guarantee borrow)
+        cfg_pa = GameConfig(
+            player_count=4,
+            team_mode="partner_assist",
+            team_size=2,
+            hand_numbers=3,
+            hand_ops=1,
+            target_score=20,
+            max_rounds=15,
+        )
+        for s in range(1, 6):
+            GameEngine(cfg_pa, seed=s).play_game()
+
+        # Unknown replacement_order error
+        with self.assertRaises(ValueError):
+            GameEngine(
+                GameConfig(player_count=2, replacement_order="bad_order", target_score=99, max_rounds=2),
+                seed=1,
+            ).play_game()
+
+        # Safety fallback when table.evaluate returns None after replacement
+        eng_fb = GameEngine(GameConfig(player_count=2, target_score=99, max_rounds=2), seed=1)
+        orig_eval = Table.evaluate
+        calls = {"n": 0}
+
+        def flaky_eval(self_t, div_rule):
+            calls["n"] += 1
+            if calls["n"] == 2:
+                return None
+            return orig_eval(self_t, div_rule)
+
+        with patch.object(Table, "evaluate", flaky_eval):
+            res_fb = eng_fb.play_game()
+            self.assertEqual(res_fb.rounds_played, 2)
+
 
 if __name__ == "__main__":
     unittest.main()

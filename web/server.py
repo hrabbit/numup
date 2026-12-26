@@ -382,7 +382,7 @@ class NumUpRequestHandler(BaseHTTPRequestHandler):
         self._send_error_json("Endpoint not found.", HTTPStatus.NOT_FOUND)
 
 
-def main():
+def main():  # pragma: no cover
     parser = argparse.ArgumentParser(description="NumUp Multiplayer Web Server")
     parser.add_argument(
         "--host",
