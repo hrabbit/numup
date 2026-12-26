@@ -33,7 +33,14 @@ def _rewrite_repo_links(text: str) -> str:
 
 
 def _md_table(rows: list[dict], include_adult_win: bool = False) -> str:
-    headers = ["Configuration", "Rounds", "Exact-Hit %", "|Target| p50 / p95", "Lead Changes", "Reshuffles"]
+    headers = [
+        "Configuration",
+        "Rounds",
+        "Exact-Hit %",
+        "Abs. Target (p50 / p95)",
+        "Lead Changes",
+        "Reshuffles",
+    ]
     if include_adult_win:
         headers.append("Adult Win %")
     lines = [
@@ -41,8 +48,9 @@ def _md_table(rows: list[dict], include_adult_win: bool = False) -> str:
         "| " + " | ".join(["---"] * len(headers)) + " |",
     ]
     for r in rows:
+        label = str(r["label"]).replace("|", r"\|")
         cols = [
-            f"**{r['label']}**",
+            f"**{label}**",
             f"{r['avg_rounds']:.1f} ± {r['std_rounds']:.1f}",
             f"{r['exact_round_pct']:.1f}%",
             f"{r['p50_abs_target']} / {r['p95_abs_target']}",
