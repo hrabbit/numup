@@ -970,6 +970,10 @@ class TestNumUpWebServer(unittest.TestCase):
         gr3.players.append(RoomPlayer("b2", None, "B2", is_bot=True, skill="casual"))
         gr3.start_game()
         gr3.resolve_round()  # all bots -> skips CYCLING straight into REPLACING -> next round
+        # Deterministic bot rem > 1 replacement decrement (line 599)
+        gr3.phase = "REPLACING"
+        gr3.replacement_queue = [("b1", 2)]
+        gr3._advance_bot_replacements()
         gr3.phase = "REPLACING"
         gr3.replacement_queue = []
         gr3.table.stacks[2] = [CardItem("div", "OP", "/")]
