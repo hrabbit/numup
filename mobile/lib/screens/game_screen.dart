@@ -43,6 +43,7 @@ class _GameScreenState extends State<GameScreen> {
   int _lastTickSecond = -1;
   String? _lastRoundKey;
   bool _recordedVictory = false;
+  bool _passConfirmArmed = false;
 
   @override
   void initState() {
@@ -69,6 +70,7 @@ class _GameScreenState extends State<GameScreen> {
       _lastRoundKey = key;
       _equationCardIds.clear();
       _cycleDiscardIds.clear();
+      _passConfirmArmed = false;
       _lastTickSecond = -1;
 
       if (snap.phase == GamePhase.solving) {
@@ -375,7 +377,7 @@ class _GameScreenState extends State<GameScreen> {
                               if (snap.phase == GamePhase.cycling)
                                 Expanded(child: _buildCyclingView(snap, myHand, cardW, landscape: true))
                               else if (snap.phase == GamePhase.gameOver)
-                                Expanded(child: _buildGameOverView(snap))
+                                Expanded(child: _buildGameOverView(snap, landscape: true))
                               else ...[
                                 _buildTableSection(snap, cardW, compact: true),
                                 const SizedBox(height: 4),
@@ -701,13 +703,12 @@ class _GameScreenState extends State<GameScreen> {
           Expanded(
             child: Row(
               children: [
-                // Drag & Drop Equation Staging Area
+                // Drag & Drop Equation Staging Area (with Clear button inside the card window)
                 Expanded(
                   child: DragTarget<String>(
                     onWillAcceptWithDetails: (d) => !alreadySubmitted && d.data != 'PENDING_DRAW',
                     onAcceptWithDetails: (d) => _insertOrMove(d.data, _equationCardIds.length),
                     builder: (_, cand, __) => Container(
-                      alignment: Alignment.center,
                       padding: const EdgeInsets.all(4),
                       decoration: BoxDecoration(
                         color: cand.isNotEmpty
@@ -715,32 +716,111 @@ class _GameScreenState extends State<GameScreen> {
                             : NumUpColors.bgDeep,
                         borderRadius: BorderRadius.circular(12),
                         border: Border.all(
-                          color: cand.isNotEmpty ? NumUpColors.sky : NumUpColors.border,
+                          color: alreadySubmitted
+                              ? NumUpColors.emerald.withValues(alpha: 0.7)
+                              : (cand.isNotEmpty ? NumUpColors.sky : NumUpColors.border),
                           width: 1.5,
                         ),
                       ),
-                      child: alreadySubmitted
-                          ? const Text(
-                              'Locked in! Waiting for others…',
-                              style: TextStyle(color: NumUpColors.emerald, fontWeight: FontWeight.w700),
-                            )
-                          : staged.isEmpty
-                              ? Text(
-                                  landscape
-                                      ? 'Drag or tap cards below (4 + 7 → 47)'
-                                      : 'Drag or tap cards below\nAdjacent digits combine (4 + 7 → 47)',
-                                  textAlign: TextAlign.center,
-                                  style: const TextStyle(color: NumUpColors.muted, fontSize: 11.5),
-                                )
-                              : Wrap(
-                                  spacing: 4,
-                                  runSpacing: 4,
-                                  alignment: WrapAlignment.center,
-                                  children: [
-                                    for (var i = 0; i < staged.length; i++)
-                                      _buildStagedCard(staged[i], i, stagedCardW),
-                                  ],
+                      child: Stack(
+                        children: [
+                          Center(
+                            child: staged.isEmpty
+                                ? Text(
+                                    alreadySubmitted
+                                        ? 'Passed — waiting for others…'
+                                        : (landscape
+                                            ? 'Drag or tap cards below (4 + 7 → 47)'
+                                            : 'Drag or tap cards below\nAdjacent digits combine (4 + 7 → 47)'),
+                                    textAlign: TextAlign.center,
+                                    style: TextStyle(
+                                      color: alreadySubmitted ? NumUpColors.amber : NumUpColors.muted,
+                                      fontSize: 11.5,
+                                      fontWeight: alreadySubmitted ? FontWeight.w700 : FontWeight.normal,
+                                    ),
+                                  )
+                                : Wrap(
+                                    spacing: 4,
+                                    runSpacing: 4,
+                                    alignment: WrapAlignment.center,
+                                    children: [
+                                      for (var i = 0; i < staged.length; i++)
+                                        alreadySubmitted
+                                            ? Opacity(
+                                                opacity: 0.85,
+                                                child: PlayingCardWidget(
+                                                  card: staged[i],
+                                                  width: stagedCardW,
+                                                ),
+                                              )
+                                            : _buildStagedCard(staged[i], i, stagedCardW),
+                                    ],
+                                  ),
+                          ),
+                          if (alreadySubmitted)
+                            Positioned(
+                              top: 2,
+                              right: 4,
+                              child: Container(
+                                padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
+                                decoration: BoxDecoration(
+                                  color: NumUpColors.emerald.withValues(alpha: 0.18),
+                                  borderRadius: BorderRadius.circular(999),
+                                  border: Border.all(color: NumUpColors.emerald),
                                 ),
+                                child: const Text(
+                                  '✓ Locked In',
+                                  style: TextStyle(
+                                    fontSize: 9.5,
+                                    fontWeight: FontWeight.w800,
+                                    color: NumUpColors.emerald,
+                                  ),
+                                ),
+                              ),
+                            )
+                          else if (staged.isNotEmpty)
+                            Positioned(
+                              top: 2,
+                              right: 2,
+                              child: Material(
+                                color: Colors.transparent,
+                                child: InkWell(
+                                  borderRadius: BorderRadius.circular(999),
+                                  onTap: () {
+                                    widget.sound.cardSlide();
+                                    setState(() {
+                                      _equationCardIds.clear();
+                                      _passConfirmArmed = false;
+                                    });
+                                  },
+                                  child: Container(
+                                    padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
+                                    decoration: BoxDecoration(
+                                      color: NumUpColors.surfaceAlt.withValues(alpha: 0.92),
+                                      borderRadius: BorderRadius.circular(999),
+                                      border: Border.all(color: NumUpColors.border),
+                                    ),
+                                    child: const Row(
+                                      mainAxisSize: MainAxisSize.min,
+                                      children: [
+                                        Icon(Icons.close, size: 12, color: NumUpColors.muted),
+                                        SizedBox(width: 2),
+                                        Text(
+                                          'Clear',
+                                          style: TextStyle(
+                                            fontSize: 10,
+                                            fontWeight: FontWeight.w700,
+                                            color: NumUpColors.text,
+                                          ),
+                                        ),
+                                      ],
+                                    ),
+                                  ),
+                                ),
+                              ),
+                            ),
+                        ],
+                      ),
                     ),
                   ),
                 ),
@@ -785,7 +865,7 @@ class _GameScreenState extends State<GameScreen> {
                     ],
                   ),
                 ),
-                // In landscape, place Clear / Pass / Lock In right alongside YOUR TOTAL to save vertical space!
+                // In landscape, place Lock In / Pass right alongside YOUR TOTAL to save vertical space!
                 if (landscape) ...[
                   const SizedBox(width: 6),
                   SizedBox(
@@ -795,7 +875,7 @@ class _GameScreenState extends State<GameScreen> {
                       crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: [
                         SizedBox(
-                          height: 30,
+                          height: 32,
                           child: FilledButton(
                             style: FilledButton.styleFrom(
                               backgroundColor: NumUpColors.sky,
@@ -806,43 +886,16 @@ class _GameScreenState extends State<GameScreen> {
                                 ? null
                                 : () {
                                     widget.sound.cardSnap();
+                                    setState(() => _passConfirmArmed = false);
                                     widget.session.submitEquation(List.of(_equationCardIds));
                                   },
                             child: const Text('Lock In', style: TextStyle(fontWeight: FontWeight.w900, fontSize: 12)),
                           ),
                         ),
-                        const SizedBox(height: 4),
-                        Row(
-                          children: [
-                            Expanded(
-                              child: SizedBox(
-                                height: 26,
-                                child: OutlinedButton(
-                                  style: OutlinedButton.styleFrom(padding: EdgeInsets.zero),
-                                  onPressed: (alreadySubmitted || staged.isEmpty)
-                                      ? null
-                                      : () {
-                                          widget.sound.cardSlide();
-                                          setState(() => _equationCardIds.clear());
-                                        },
-                                  child: const Text('Clr', style: TextStyle(fontSize: 11)),
-                                ),
-                              ),
-                            ),
-                            const SizedBox(width: 4),
-                            Expanded(
-                              child: SizedBox(
-                                height: 26,
-                                child: OutlinedButton(
-                                  style: OutlinedButton.styleFrom(padding: EdgeInsets.zero),
-                                  onPressed: alreadySubmitted
-                                      ? null
-                                      : () => widget.session.submitEquation(const [], passTurn: true),
-                                  child: const Text('Pass', style: TextStyle(fontSize: 11)),
-                                ),
-                              ),
-                            ),
-                          ],
+                        const SizedBox(height: 5),
+                        SizedBox(
+                          height: 28,
+                          child: _buildPassButton(alreadySubmitted: alreadySubmitted, compact: true),
                         ),
                       ],
                     ),
@@ -856,32 +909,9 @@ class _GameScreenState extends State<GameScreen> {
             Row(
               children: [
                 Expanded(
-                  child: OutlinedButton(
-                    style: OutlinedButton.styleFrom(
-                      padding: const EdgeInsets.symmetric(horizontal: 8),
-                    ),
-                    onPressed: (alreadySubmitted || staged.isEmpty)
-                        ? null
-                        : () {
-                            widget.sound.cardSlide();
-                            setState(() => _equationCardIds.clear());
-                          },
-                    child: const Text('Clear', maxLines: 1),
-                  ),
+                  child: _buildPassButton(alreadySubmitted: alreadySubmitted, compact: false),
                 ),
-                const SizedBox(width: 6),
-                Expanded(
-                  child: OutlinedButton(
-                    style: OutlinedButton.styleFrom(
-                      padding: const EdgeInsets.symmetric(horizontal: 8),
-                    ),
-                    onPressed: alreadySubmitted
-                        ? null
-                        : () => widget.session.submitEquation(const [], passTurn: true),
-                    child: const Text('Pass', maxLines: 1),
-                  ),
-                ),
-                const SizedBox(width: 6),
+                const SizedBox(width: 8),
                 Expanded(
                   flex: 2,
                   child: FilledButton(
@@ -893,6 +923,7 @@ class _GameScreenState extends State<GameScreen> {
                         ? null
                         : () {
                             widget.sound.cardSnap();
+                            setState(() => _passConfirmArmed = false);
                             widget.session.submitEquation(List.of(_equationCardIds));
                           },
                     child: const Text('Lock In', style: TextStyle(fontWeight: FontWeight.w900)),
@@ -902,6 +933,47 @@ class _GameScreenState extends State<GameScreen> {
             ),
           ],
         ],
+      ),
+    );
+  }
+
+  Widget _buildPassButton({required bool alreadySubmitted, required bool compact}) {
+    final armed = _passConfirmArmed && !alreadySubmitted;
+    return TapRegion(
+      onTapOutside: (_) {
+        if (_passConfirmArmed) {
+          setState(() => _passConfirmArmed = false);
+        }
+      },
+      child: OutlinedButton(
+        style: OutlinedButton.styleFrom(
+          backgroundColor: armed ? NumUpColors.red : null,
+          foregroundColor: armed ? Colors.white : null,
+          side: armed ? const BorderSide(color: NumUpColors.red, width: 1.5) : null,
+          padding: EdgeInsets.symmetric(horizontal: compact ? 4 : 8),
+        ),
+        onPressed: alreadySubmitted
+            ? null
+            : () {
+                if (!_passConfirmArmed) {
+                  widget.sound.cardSnap();
+                  setState(() => _passConfirmArmed = true);
+                } else {
+                  setState(() => _passConfirmArmed = false);
+                  widget.session.submitEquation(const [], passTurn: true);
+                }
+              },
+        child: FittedBox(
+          fit: BoxFit.scaleDown,
+          child: Text(
+            armed ? 'Confirm Pass' : 'Pass',
+            maxLines: 1,
+            style: TextStyle(
+              fontSize: compact ? 11 : null,
+              fontWeight: armed ? FontWeight.w800 : null,
+            ),
+          ),
+        ),
       ),
     );
   }
@@ -1013,7 +1085,8 @@ class _GameScreenState extends State<GameScreen> {
   }) {
     final canDrag = snap.phase == GamePhase.solving && !(me?.submitted ?? false);
     final stagedSet = _equationCardIds.toSet();
-    final visible = canDrag
+    // Keep locked-in cards out of the hand tray for the entire SOLVING phase
+    final visible = snap.phase == GamePhase.solving
         ? myHand.where((c) => !stagedSet.contains(c.id)).toList()
         : myHand;
 
@@ -1303,42 +1376,150 @@ class _GameScreenState extends State<GameScreen> {
     );
   }
 
-  Widget _buildGameOverView(GameStateSnapshot snap) {
+  Widget _buildGameOverView(GameStateSnapshot snap, {bool landscape = false}) {
     final winners = snap.players.where((p) => snap.winnerIds.contains(p.playerId)).toList();
     final sorted = List.of(snap.players)..sort((a, b) => b.score.compareTo(a.score));
 
     return Column(
       mainAxisAlignment: MainAxisAlignment.center,
       children: [
-        const Text('🏆', style: TextStyle(fontSize: 48)),
-        Text(
-          'Winner: ${winners.map((w) => w.name).join(' & ')}!',
-          style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w900, color: NumUpColors.emerald),
-          textAlign: TextAlign.center,
+        Row(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            Text('🏆', style: TextStyle(fontSize: landscape ? 24 : 36)),
+            const SizedBox(width: 8),
+            Flexible(
+              child: Text(
+                'Winner: ${winners.map((w) => w.name).join(' & ')}!',
+                style: TextStyle(
+                  fontSize: landscape ? 17 : 21,
+                  fontWeight: FontWeight.w900,
+                  color: NumUpColors.emerald,
+                ),
+                overflow: TextOverflow.ellipsis,
+              ),
+            ),
+          ],
         ),
-        const SizedBox(height: 12),
+        const SizedBox(height: 6),
+        Row(
+          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+          children: [
+            Expanded(
+              child: Text(
+                'FINAL STANDINGS • RND ${snap.roundNumber} HANDS',
+                overflow: TextOverflow.ellipsis,
+                style: const TextStyle(
+                  fontSize: 11,
+                  fontWeight: FontWeight.w800,
+                  color: NumUpColors.muted,
+                  letterSpacing: 0.5,
+                ),
+              ),
+            ),
+            if (snap.target != null) ...[
+              const SizedBox(width: 6),
+              _hudPill(
+                'Final Target: ${snap.target}',
+                NumUpColors.surface,
+                NumUpColors.sky,
+                borderColor: NumUpColors.sky,
+              ),
+            ],
+          ],
+        ),
+        const SizedBox(height: 8),
         Expanded(
           child: ListView.separated(
             itemCount: sorted.length,
             separatorBuilder: (_, __) => const SizedBox(height: 6),
             itemBuilder: (_, idx) {
               final p = sorted[idx];
-              return ListTile(
-                tileColor: NumUpColors.surface,
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(12),
-                  side: const BorderSide(color: NumUpColors.border),
+              final isWinner = snap.winnerIds.contains(p.playerId);
+              final isExact = p.distance == 0;
+              return Container(
+                padding: EdgeInsets.symmetric(
+                  horizontal: landscape ? 10 : 12,
+                  vertical: landscape ? 7 : 10,
                 ),
-                title: Text(p.name, style: const TextStyle(fontWeight: FontWeight.w800)),
-                trailing: Text('${p.score} pts', style: const TextStyle(fontWeight: FontWeight.w900, color: NumUpColors.sky)),
+                decoration: BoxDecoration(
+                  color: NumUpColors.surface,
+                  borderRadius: BorderRadius.circular(12),
+                  border: Border.all(
+                    color: isWinner
+                        ? NumUpColors.emerald
+                        : (isExact ? NumUpColors.sky : NumUpColors.border),
+                    width: isWinner ? 1.8 : 1,
+                  ),
+                ),
+                child: Row(
+                  children: [
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Row(
+                            children: [
+                              Flexible(
+                                child: Text(
+                                  p.name,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: const TextStyle(fontWeight: FontWeight.w800),
+                                ),
+                              ),
+                              if (isWinner) ...[
+                                const SizedBox(width: 6),
+                                _badge('WINNER', NumUpColors.emerald),
+                              ],
+                            ],
+                          ),
+                          const SizedBox(height: 2),
+                          Text(
+                            'Last hand: ${p.equation ?? 'Passed'}',
+                            overflow: TextOverflow.ellipsis,
+                            style: const TextStyle(color: NumUpColors.muted, fontSize: 12),
+                          ),
+                        ],
+                      ),
+                    ),
+                    const SizedBox(width: 8),
+                    Column(
+                      crossAxisAlignment: CrossAxisAlignment.end,
+                      children: [
+                        Text(
+                          '${p.score} pts',
+                          style: const TextStyle(
+                            fontWeight: FontWeight.w900,
+                            fontSize: 14,
+                            color: NumUpColors.sky,
+                          ),
+                        ),
+                        const SizedBox(height: 3),
+                        Wrap(
+                          spacing: 4,
+                          children: [
+                            if (p.fullHandDelta == 1) _badge('ALL-IN +1', NumUpColors.emerald),
+                            if (p.fullHandDelta == -1) _badge('ALL-IN −1', NumUpColors.red),
+                            if (p.timedOut) _badge('TIME UP −1', NumUpColors.red),
+                            if (p.lastRoundPoints > 0)
+                              _badge(
+                                '+${p.lastRoundPoints} pts',
+                                isExact ? NumUpColors.emerald : NumUpColors.sky,
+                              ),
+                          ],
+                        ),
+                      ],
+                    ),
+                  ],
+                ),
               );
             },
           ),
         ),
-        const SizedBox(height: 12),
+        const SizedBox(height: 8),
         Wrap(
           spacing: 10,
-          runSpacing: 10,
+          runSpacing: 8,
           alignment: WrapAlignment.center,
           children: [
             if (snap.isHost) ...[

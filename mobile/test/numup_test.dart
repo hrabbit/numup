@@ -214,8 +214,33 @@ void main() {
       expect(find.text('Lock In'), findsOneWidget);
       expect(tester.takeException(), isNull);
 
-      // Walk through SOLVING -> CYCLING (optional discard) -> REPLACING in Portrait
+      // Verify Clear button appears inside equation window when a card is staged, and clears it
+      expect(find.text('Clear'), findsNothing);
+      final handNum = find.descendant(
+        of: find.byType(Draggable<String>),
+        matching: find.byType(PlayingCardWidget),
+      );
+      await tester.tap(handNum.last);
+      await tester.pump();
+      expect(find.text('Clear'), findsOneWidget);
+      await tester.tap(find.text('Clear'));
+      await tester.pump();
+      expect(find.text('Clear'), findsNothing);
+
+      // Verify 2-step Pass confirmation: 1st tap arms red "Confirm Pass", tapping elsewhere disarms it
       await tester.tap(find.text('Pass'));
+      await tester.pump();
+      expect(find.text('Confirm Pass'), findsOneWidget);
+      expect(session.state!.phase, GamePhase.solving);
+      await tester.tap(find.text('TABLE EQUATION'));
+      await tester.pump();
+      expect(find.text('Pass'), findsOneWidget);
+      expect(find.text('Confirm Pass'), findsNothing);
+
+      // Walk through SOLVING -> CYCLING (optional discard) -> REPLACING in Portrait via 2-tap Pass
+      await tester.tap(find.text('Pass'));
+      await tester.pump();
+      await tester.tap(find.text('Confirm Pass'));
       await tester.pump(const Duration(milliseconds: 200));
 
       expect(session.state!.phase, GamePhase.cycling);
@@ -281,6 +306,9 @@ void main() {
 
       // Walk through SOLVING -> CYCLING (hand discard phase) -> REPLACING in Landscape!
       await tester.tap(find.text('Pass'));
+      await tester.pump();
+      expect(find.text('Confirm Pass'), findsOneWidget);
+      await tester.tap(find.text('Confirm Pass'));
       await tester.pump(const Duration(milliseconds: 200));
 
       expect(session.state!.phase, GamePhase.cycling);
@@ -532,6 +560,50 @@ void main() {
       await tester.pump(const Duration(milliseconds: 200));
 
       expect(find.text('START GAME'), findsOneWidget);
+      expect(tester.takeException(), isNull);
+
+      await tester.runAsync(() => session.leave());
+    });
+
+    testWidgets('GameOver screen shows Final Target and every player\'s last hand equation',
+        (tester) async {
+      SharedPreferences.setMockInitialValues({});
+      tester.view.physicalSize = const Size(412, 860);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(tester.view.resetPhysicalSize);
+
+      final profile = ProfileService();
+      final sound = SoundService()
+        ..soundEnabled = false
+        ..hapticsEnabled = false;
+      final session = GameSession();
+      await tester.runAsync(() async {
+        await session.startSolo(
+          playerName: 'Alice',
+          settings: const GameSettings(targetScore: 1, roundSeconds: 0, replacementSeconds: 0),
+        );
+        session.startGame();
+      });
+
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: buildNumUpTheme(),
+          home: Scaffold(
+            body: GameScreen(session: session, sound: sound, profile: profile),
+          ),
+        ),
+      );
+      await tester.pump(const Duration(milliseconds: 200));
+
+      // Two-tap Pass so bot wins immediately (targetScore == 1) -> GameOver
+      await tester.tap(find.text('Pass'));
+      await tester.pump();
+      await tester.tap(find.text('Confirm Pass'));
+      await tester.pump(const Duration(milliseconds: 250));
+
+      expect(session.state!.phase, GamePhase.gameOver);
+      expect(find.textContaining('Final Target:'), findsOneWidget);
+      expect(find.textContaining('Last hand:'), findsWidgets);
       expect(tester.takeException(), isNull);
 
       await tester.runAsync(() => session.leave());
