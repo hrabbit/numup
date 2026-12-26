@@ -6,6 +6,16 @@
 
 Native **Android**, **iOS**, **macOS**, **Windows**, and **Linux** client for **NumUp** — the 2–6 player simultaneous math card game. Supports **Solo vs. AI Bots** and **Host-Authoritative LAN Multiplayer** over local Wi-Fi with zero external servers required.
 
+## Screenshots (Android & iOS)
+
+| Android — Home / Foyer | iOS — Room Lobby | iOS — Active Play (Portrait) |
+| :---: | :---: | :---: |
+| <img src="../reports/assets/screenshots/mobile_android_home.png" alt="Android Home" width="220" /> | <img src="../reports/assets/screenshots/mobile_ios_lobby.png" alt="iOS Lobby" width="220" /> | <img src="../reports/assets/screenshots/mobile_ios_play_portrait.png" alt="iOS Active Play" width="220" /> |
+
+| Android — Landscape Play (Always-Visible Scoreboard) | iOS — Landscape Play (Always-Visible Scoreboard) |
+| :---: | :---: |
+| <img src="../reports/assets/screenshots/mobile_android_play_landscape.png" alt="Android Landscape" width="400" /> | <img src="../reports/assets/screenshots/mobile_ios_play_landscape.png" alt="iOS Landscape" width="400" /> |
+
 ## Features
 
 - **Full NumUp Rule Parity**

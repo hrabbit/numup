@@ -151,9 +151,24 @@ python3 -m simulation.generate_cards_pdf
 
 
 def build_web_ui_page() -> str:
-    return """# Online Multiplayer Web UI
+    return f"""# Online Multiplayer Web UI
 
 NumUp includes a zero-dependency Python multiplayer web server (`ThreadingHTTPServer` + Server-Sent Events + SQLite) with a responsive drag-and-drop tabletop interface.
+
+## Screenshots
+
+### Tabletop Play (Equation Builder, Live Total & Scoreboard)
+![NumUp Web UI — Active Tabletop Play]({RAW_BASE}/reports/assets/screenshots/web_active_play.png)
+
+### Room Creation & Open Tables Dashboard
+![NumUp Web UI — Create & Join Rooms Dashboard]({RAW_BASE}/reports/assets/screenshots/web_dashboard.png)
+
+<details>
+<summary>Sign-In & Registration Screen</summary>
+
+![NumUp Web UI — Sign-In & Registration]({RAW_BASE}/reports/assets/screenshots/web_login.png)
+
+</details>
 
 ## Launch Locally
 ```bash
@@ -186,6 +201,29 @@ def build_mobile_app_page() -> str:
     return f"""# Mobile & Desktop App (Flutter)
 
 NumUp includes a native **Flutter** client in [`mobile/`]({REPO_BASE}/tree/main/mobile) targeting **Android**, **iOS**, **macOS**, **Windows**, and **Linux** with full NumUp rule parity.
+
+## Screenshots (Android & iOS)
+
+### Portrait — Home, Lobby & Active Play
+
+| Android — Home / Foyer | iOS — LAN & Solo Room Lobby | iOS — Active Play (Portrait) |
+| :---: | :---: | :---: |
+| <img src="{RAW_BASE}/reports/assets/screenshots/mobile_android_home.png" alt="NumUp Android Home" width="240" /> | <img src="{RAW_BASE}/reports/assets/screenshots/mobile_ios_lobby.png" alt="NumUp iOS Lobby" width="240" /> | <img src="{RAW_BASE}/reports/assets/screenshots/mobile_ios_play_portrait.png" alt="NumUp iOS Active Play Portrait" width="240" /> |
+
+### Landscape — 2-Column Play Mode with Always-Visible Scoreboard
+
+| Android — Landscape Play | iOS — Landscape Play |
+| :---: | :---: |
+| <img src="{RAW_BASE}/reports/assets/screenshots/mobile_android_play_landscape.png" alt="NumUp Android Landscape Play" width="420" /> | <img src="{RAW_BASE}/reports/assets/screenshots/mobile_ios_play_landscape.png" alt="NumUp iOS Landscape Play" width="420" /> |
+
+<details>
+<summary>Android — Active Play (Portrait)</summary>
+
+<p align="center">
+  <img src="{RAW_BASE}/reports/assets/screenshots/mobile_android_play_portrait.png" alt="NumUp Android Active Play Portrait" width="280" />
+</p>
+
+</details>
 
 ## Key Features
 - **Full Rule Parity**: `4N / 2O` fixed hands, strict BODMAS/PEMDAS, compound digits, negatives, Exact `+3` / Closest `+1` / All-In `+1`/`−1` / Time-Up `−1` (floored at `0`), optional `1N / 1O` hand discard before refill, and catch-up table replacement.

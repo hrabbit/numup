@@ -857,22 +857,28 @@ class _GameScreenState extends State<GameScreen> {
               children: [
                 Expanded(
                   child: OutlinedButton(
+                    style: OutlinedButton.styleFrom(
+                      padding: const EdgeInsets.symmetric(horizontal: 8),
+                    ),
                     onPressed: (alreadySubmitted || staged.isEmpty)
                         ? null
                         : () {
                             widget.sound.cardSlide();
                             setState(() => _equationCardIds.clear());
                           },
-                    child: const Text('Clear'),
+                    child: const Text('Clear', maxLines: 1),
                   ),
                 ),
                 const SizedBox(width: 6),
                 Expanded(
                   child: OutlinedButton(
+                    style: OutlinedButton.styleFrom(
+                      padding: const EdgeInsets.symmetric(horizontal: 8),
+                    ),
                     onPressed: alreadySubmitted
                         ? null
                         : () => widget.session.submitEquation(const [], passTurn: true),
-                    child: const Text('Pass'),
+                    child: const Text('Pass', maxLines: 1),
                   ),
                 ),
                 const SizedBox(width: 6),
