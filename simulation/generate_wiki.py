@@ -237,21 +237,113 @@ NumUp includes a native **Flutter** client in [`mobile/`]({REPO_BASE}/tree/main/
   - **Landscape Mode**: Automatic 2-column layout (**70% Left Play Stack | 30% Right Always-Visible Scoreboard**) and side-by-side Round Results & Optional Discard screen.
   - Synthesized audio effects, haptic feedback toggles, animated card flips, confetti celebrations, and visible app version in Settings.
 
-## Running & Building Locally
+## Building From Source (Step-by-Step by Platform)
+
+### Common Prerequisites (All Platforms)
+1. Install **Git** and the **Flutter SDK** (`>= 3.32` / Dart `^3.8.0`): <https://docs.flutter.dev/get-started/install>
+2. Clone the repo and install Dart/Flutter packages:
+```bash
+git clone {REPO_BASE}.git
+cd numup/mobile
+flutter pub get
+flutter doctor
+```
+
+---
+
+### Android
+**Requirements:** Java 17 (Temurin/OpenJDK) + Android SDK (`platform-tools`, Android SDK 35+).
+```bash
+# Run directly on a USB-connected phone (USB Debugging enabled) or emulator
+flutter run -d android --release
+
+# Or build a standalone release APK
+flutter build apk --release
+# Output: mobile/build/app/outputs/flutter-apk/app-release.apk
+
+# Install or upgrade in-place over USB
+adb install -r build/app/outputs/flutter-apk/app-release.apk
+```
+
+---
+
+### iOS (iPhone / iPad)
+Apple requires every iOS app installed on a physical device to be code-signed. You do **not** need a paid $99/yr Apple Developer account to build and install NumUp on your own iPhone/iPad—a **free Apple ID** works via Xcode (re-signed every 7 days). *All NumUp iOS plugins use Swift Package Manager, so CocoaPods is not required.*
+
+**Requirements:** A Mac running macOS with **Xcode** installed (`xcode-select --install`, and open Xcode once to accept licenses).
+
+1. Connect your iPhone/iPad via USB and enable **Developer Mode** on the device (*Settings → Privacy & Security → Developer Mode*).
+2. Open the Xcode workspace:
+   ```bash
+   open ios/Runner.xcworkspace
+   ```
+3. In Xcode, select **Runner** → **Signing & Capabilities**:
+   - Check **Automatically manage signing**.
+   - Choose your **Apple ID (Personal Team)** under *Team*.
+   - Change **Bundle Identifier** to a unique value (e.g. `com.yourname.numup`).
+4. Build and install on your connected device (or click **Run ▶** in Xcode):
+   ```bash
+   flutter run -d ios --release
+   ```
+5. On your iPhone/iPad, trust your signing profile once:
+   *Settings → General → VPN & Device Management → [Your Apple ID] → Trust*.
+
+*(For an unsigned `.app` intended for sideloading tools such as AltStore/Sideloadly, run `flutter build ios --release --no-codesign`.)*
+
+---
+
+### macOS
+**Requirements:** A Mac running macOS with **Xcode** installed.
+```bash
+# Run directly in release mode
+flutter run -d macos --release
+
+# Or build a standalone .app bundle
+flutter build macos --release
+# Output: mobile/build/macos/Build/Products/Release/numup_mobile.app
+```
+> **Running an unsigned GitHub Actions macOS download?** After extracting `numup-macos.zip`, either **Right-Click → Open** or remove the Gatekeeper quarantine attribute:
+> ```bash
+> xattr -cr /path/to/numup_mobile.app
+> ```
+
+---
+
+### Windows
+**Requirements:** Windows 10/11 + **Visual Studio 2022** with the **Desktop development with C++** workload.
+```powershell
+# Run directly in release mode
+flutter run -d windows --release
+
+# Or build a standalone Windows x64 bundle
+flutter build windows --release
+# Output: mobile\\build\\windows\\x64\\runner\\Release\\numup_mobile.exe
+```
+*(Keep the `.dll` files and `data\\` folder alongside `numup_mobile.exe`. If running an unsigned GitHub Actions `.zip`, click **More info → Run anyway** on SmartScreen.)*
+
+---
+
+### Linux
+**Requirements:** Install GTK3, GStreamer, and C++ build tools (Ubuntu/Debian example):
+```bash
+sudo apt-get update
+sudo apt-get install -y clang cmake ninja-build pkg-config \\
+  libgtk-3-dev libgstreamer1.0-dev libgstreamer-plugins-base1.0-dev
+```
+Build and run:
+```bash
+flutter run -d linux --release
+
+# Or build a standalone Linux x64 bundle
+flutter build linux --release
+./build/linux/x64/release/bundle/numup_mobile
+```
+
+---
+
+### Static Analysis & Tests
 ```bash
 cd mobile
-flutter pub get
-
-# Run locally
-flutter run -d android   # or: linux / windows / macos / ios
-
-# Build Android release APK (mobile/build/app/outputs/flutter-apk/app-release.apk)
-flutter build apk --release
-
-# Install over an existing Android build via USB
-adb install -r build/app/outputs/flutter-apk/app-release.apk
-
-# Static analysis & full test suite (engine, LAN WebSocket, version sync, Portrait & Landscape UI)
 flutter analyze && flutter test -r expanded
 ```
 

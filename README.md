@@ -79,18 +79,20 @@ The [`mobile/`](mobile/README.md) directory contains a native **Flutter** client
 cd mobile
 flutter pub get
 
-# Run locally on a connected device or desktop target
-flutter run -d android   # or: linux / windows / macos / ios
-
-# Build a release Android APK (mobile/build/app/outputs/flutter-apk/app-release.apk)
-flutter build apk --release
+# Build for your target platform (requires Flutter >= 3.32)
+flutter build apk --release        # Android -> build/app/outputs/flutter-apk/app-release.apk
+flutter build linux --release      # Linux   -> build/linux/x64/release/bundle/
+flutter build windows --release    # Windows -> build/windows/x64/runner/Release/
+flutter build macos --release      # macOS   -> build/macos/Build/Products/Release/numup_mobile.app
+flutter run -d ios --release       # iOS     -> sign in ios/Runner.xcworkspace with a free Apple ID
 
 # Run static analysis and all unit, LAN WebSocket, and Portrait/Landscape UI tests
 flutter analyze && flutter test -r expanded
 ```
 
-**Automated Multi-Platform Builds (GitHub Actions):**
-[`.github/workflows/build-mobile.yml`](.github/workflows/build-mobile.yml) automatically builds and uploads release artifacts for all 5 platforms (**Android APK**, **Linux x64**, **Windows x64**, **macOS `.app`**, and **iOS unsigned `.ipa`**) on pushes and manual runs, and attaches all 5 archives to a GitHub Release whenever a `v*` tag is pushed. See [`mobile/README.md`](mobile/README.md) for full details.
+**Automated Multi-Platform Builds & Platform Guides:**
+- [`.github/workflows/build-mobile.yml`](.github/workflows/build-mobile.yml) automatically builds and uploads release artifacts for **Android APK**, **Linux x64**, **Windows x64**, **macOS `.app`**, and **iOS unsigned `.ipa`** on pushes/tags.
+- Because Apple requires code signing on iOS/macOS, see the complete per-platform build & signing instructions (Android, iOS with a free Apple ID, macOS Gatekeeper, Windows, and Linux) in **[`mobile/README.md`](mobile/README.md)** or the **[Mobile & Desktop App Wiki](https://github.com/hrabbit/numup/wiki/Mobile-and-Desktop-App)**.
 
 ---
 
